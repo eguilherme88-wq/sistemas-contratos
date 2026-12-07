@@ -9,6 +9,7 @@ service cloud.firestore {
     function nivel() { return get(caminhoPerfil()).data.perfil; }
     function gestor() { return temPerfil() && nivel() in ['admin', 'master']; }
     function admin() { return temPerfil() && nivel() == 'admin'; }
+    function masterEmUsuario(dados) { return gestor() && nivel() == 'master' && dados.perfil == 'usuario'; }
     function semAdministrador() { return !exists(/databases/$(database)/documents/config/inicial); }
 
     // Marca de que o primeiro administrador já foi criado (lida antes do login).
@@ -19,22 +20,16 @@ service cloud.firestore {
 
     match /perfis/{uid} {
       allow read: if temPerfil() || (logado() && request.auth.uid == uid);
-      // Gestores cadastram usuários; o primeiro administrador cria o próprio perfil.
-      allow create: if gestor()
+      // Admin cadastra qualquer nível; Master somente nível Usuário; o primeiro administrador cria o próprio perfil.
+      allow create: if admin() || masterEmUsuario(request.resource.data)
         || (logado() && request.auth.uid == uid && semAdministrador() && request.resource.data.perfil == 'admin');
       // Cada um pode atualizar o próprio perfil, sem mudar nível, acessos ou período de teste.
-      allow update: if gestor()
+      allow update: if admin() || (masterEmUsuario(resource.data) && masterEmUsuario(request.resource.data))
         || (logado() && request.auth.uid == uid
             && request.resource.data.perfil == resource.data.perfil
             && request.resource.data.acessos == resource.data.acessos
             && request.resource.data.get('trialFim', null) == resource.data.get('trialFim', null));
-      allow delete: if gestor();
-    }
-
-    // Cópia das senhas visível só ao Administrador.
-    match /senhas/{uid} {
-      allow read: if admin();
-      allow write: if gestor() || (logado() && request.auth.uid == uid);
+      allow delete: if admin() || masterEmUsuario(resource.data);
     }
 
     // Cópias de PDF para a contratante baixar pelo link (gov.br): leitura pública só com o token, enquanto não expirar
@@ -53,7 +48,8 @@ service cloud.firestore {
 
     match /{colecao}/{id} {
       allow read, write: if temPerfil()
-        && colecao in ['contratos', 'contratosExternos', 'partes', 'tiposServico', 'config', 'arquivos'];
+        && colecao in ['contratos', 'contratosExternos', 'partes', 'tiposServico', 'config', 'arquivos']
+        && !(colecao == 'config' && id == 'inicial');
     }
   }
 }
