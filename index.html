@@ -698,7 +698,7 @@
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-6">
         <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
           <h3 class="font-bold text-slate-800">Logomarca do sistema</h3>
-          <p class="text-xs text-slate-500">Imagem exibida no canto superior esquerdo, no topo do menu lateral. Use PNG, JPG, WebP ou SVG de até 700 KB — imagens claras ou com fundo transparente ficam melhores sobre o fundo escuro.</p>
+          <p class="text-xs text-slate-500">Imagem exibida no canto superior esquerdo, no topo do menu lateral. Use PNG, JPG, WebP ou SVG — a imagem é reduzida automaticamente. Imagens claras ou com fundo transparente ficam melhores sobre o fundo escuro.</p>
           <div class="previa-logo-sistema"><img id="logoSistemaPrevia" alt="Prévia da logomarca do sistema" class="max-h-16 max-w-full object-contain"></div>
           <div class="flex flex-wrap items-center gap-4"><input id="logoSistemaArquivo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="text-sm max-w-full"><button type="button" id="restaurarLogoSistema" class="text-xs font-bold text-rose-700 border border-rose-200 rounded-lg px-3 py-2 disabled:opacity-40 disabled:cursor-not-allowed">Restaurar logomarca padrão</button></div>
         </div>
@@ -1356,7 +1356,8 @@ async function carregarDados(){
   try{if(configAutentique?.endpoint){localStorage.setItem('autentiqueEndpoint',configAutentique.endpoint);if(configAutentique.chave)localStorage.setItem('autentiqueChave',configAutentique.chave)}}catch(e){}
   if(Array.isArray(conf.modelo?.itens)&&conf.modelo.itens.length)modelo=conf.modelo.itens;
   try{if(conf.logo?.valor)localStorage.setItem('contratosProLogo',conf.logo.valor);else localStorage.removeItem('contratosProLogo')}catch(e){}
-  try{if(conf.logoSistema?.valor)localStorage.setItem('partnerLogoSistema',conf.logoSistema.valor);else localStorage.removeItem('partnerLogoSistema')}catch(e){}
+  logoSistemaMemoria=conf.logoSistema?.valor||'';
+  try{if(logoSistemaMemoria)localStorage.setItem('partnerLogoSistema',logoSistemaMemoria);else localStorage.removeItem('partnerLogoSistema')}catch(e){}
   if(typeof aplicarLogoSistema==='function')aplicarLogoSistema();
   tirarFoto();
   if(!conf.modelo)espelhoModelo=''; // modelo padrão ainda não gravado no banco
@@ -3057,7 +3058,8 @@ atualizarLogo();
 
 /* ---------- Logomarca do sistema (Configurações) ---------- */
 const LOGO_SISTEMA_PADRAO=$('logoSistema').getAttribute('src');
-function logoSistemaPersonalizada(){let u='';try{u=localStorage.getItem('partnerLogoSistema')||''}catch(e){}return /^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(u)?u:''}
+var logoSistemaMemoria=logoSistemaMemoria||'';
+function logoSistemaPersonalizada(){let u=logoSistemaMemoria;if(!u){try{u=localStorage.getItem('partnerLogoSistema')||''}catch(e){}}return /^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(u)?u:''}
 function aplicarLogoSistema(){
   const u=logoSistemaPersonalizada();
   $('logoSistema').src=u||LOGO_SISTEMA_PADRAO;
@@ -3065,20 +3067,32 @@ function aplicarLogoSistema(){
   $('logoSistemaPrevia').src=u||LOGO_SISTEMA_PADRAO;
   $('restaurarLogoSistema').disabled=!u;
 }
-$('logoSistemaArquivo').addEventListener('change',e=>{
+const lerComoDataUrl=f=>new Promise((ok,erro)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>erro(r.error);r.readAsDataURL(f)});
+// Reduz a imagem para o tamanho de exibição (até 600×240 px), mantendo a transparência: fica leve no banco e no navegador
+async function reduzirLogo(arquivo){
+  const original=await lerComoDataUrl(arquivo);
+  if(arquivo.type==='image/svg+xml'&&original.length<=150*1024)return original;
+  const img=await new Promise((ok,erro)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>erro(new Error('imagem inválida'));i.src=original});
+  const w0=img.naturalWidth||img.width||600,h0=img.naturalHeight||img.height||240,e=Math.min(1,600/w0,240/h0);
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*e));c.height=Math.max(1,Math.round(h0*e));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  let url=c.toDataURL('image/png');
+  if(url.length>200*1024){const w=c.toDataURL('image/webp',0.92);if(w.startsWith('data:image/webp')&&w.length<url.length)url=w}
+  if(url.length>200*1024)url=c.toDataURL('image/jpeg',0.9);
+  return url.length<original.length||original.length>200*1024?url:original;
+}
+$('logoSistemaArquivo').addEventListener('change',async e=>{
   const arquivo=e.target.files?.[0];if(!arquivo)return;
   if(!pode('configuracoes')){e.target.value='';return toast('Você não possui permissão para alterar as configurações.')}
-  if(!['image/png','image/jpeg','image/webp','image/svg+xml'].includes(arquivo.type)||arquivo.size>700*1024){e.target.value='';return toast('Escolha uma imagem PNG, JPG, WebP ou SVG de até 700 KB.')}
-  const leitor=new FileReader();
-  leitor.onload=async()=>{
-    try{localStorage.setItem('partnerLogoSistema',leitor.result)}catch(err){e.target.value='';return toast('Não há espaço neste navegador para salvar a imagem.')}
-    aplicarLogoSistema();await salvarConfig('logoSistema',leitor.result);e.target.value='';toast('Logomarca do sistema atualizada.');
-  };
-  leitor.readAsDataURL(arquivo);
+  if(!['image/png','image/jpeg','image/webp','image/svg+xml'].includes(arquivo.type)||arquivo.size>10*1024*1024){e.target.value='';return toast('Escolha uma imagem PNG, JPG, WebP ou SVG de até 10 MB.')}
+  let url;try{url=await reduzirLogo(arquivo)}catch(err){e.target.value='';return toast('Não foi possível ler esta imagem. Tente outro arquivo.')}
+  logoSistemaMemoria=url;aplicarLogoSistema();e.target.value='';
+  try{localStorage.setItem('partnerLogoSistema',url)}catch(err){try{localStorage.removeItem('partnerLogoSistema')}catch(_){}}
+  await salvarConfig('logoSistema',url);toast('Logomarca do sistema atualizada.');
 });
 $('restaurarLogoSistema').addEventListener('click',async()=>{
   if(!pode('configuracoes'))return toast('Você não possui permissão para alterar as configurações.');
-  try{localStorage.removeItem('partnerLogoSistema')}catch(e){}
+  logoSistemaMemoria='';try{localStorage.removeItem('partnerLogoSistema')}catch(e){}
   aplicarLogoSistema();await salvarConfig('logoSistema',null);$('logoSistemaArquivo').value='';toast('Logomarca padrão restaurada.');
 });
 aplicarLogoSistema();
