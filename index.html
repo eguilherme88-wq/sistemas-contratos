@@ -1245,8 +1245,9 @@
     <dl class="text-sm space-y-2.5">
       <div class="flex justify-between gap-4"><dt class="text-slate-500 font-medium">Sistema</dt><dd class="text-slate-800 font-semibold text-right">Partner — Gestão de Contratos</dd></div>
       <div class="flex justify-between gap-4"><dt class="text-slate-500 font-medium">Versão</dt><dd class="text-slate-800 font-semibold text-right">1.0</dd></div>
-      <div class="flex justify-between gap-4"><dt class="text-slate-500 font-medium">Módulos</dt><dd class="text-slate-800 font-semibold text-right">Contratos, Aditivos, Assinaturas, Cadastros e Usuários</dd></div>
-      <div class="flex justify-between gap-4"><dt class="text-slate-500 font-medium">Assinatura digital</dt><dd class="text-slate-800 font-semibold text-right">Integração Autentique</dd></div>
+      <div class="flex justify-between gap-4"><dt class="text-slate-500 font-medium">Módulos</dt><dd class="text-slate-800 font-semibold text-right">Contratos Internos e Externos, Aditivos, Modelo Padrão, Propostas Comerciais, Assinaturas, Cadastros, Usuários e Configurações</dd></div>
+      <div class="flex justify-between gap-4"><dt class="text-slate-500 font-medium">Assinatura digital</dt><dd class="text-slate-800 font-semibold text-right">Integração Autentique e gov.br</dd></div>
+      <div><dt class="text-slate-500 font-medium">Proteção do banco de dados</dt><dd class="text-slate-800 text-sm mt-1">Dados armazenados no Google Cloud Firestore, criptografados no armazenamento e na transmissão. O acesso aos contratos exige login e perfil cadastrado. Documentos enviados por link de download ficam disponíveis a quem tiver o link, até a data de expiração.</dd></div>
     </dl>
     <div class="mt-5 pt-5 border-t border-slate-200 text-xs text-slate-500 leading-relaxed">
       <p class="font-bold text-slate-700 mb-1">Direitos reservados</p>
@@ -1452,7 +1453,6 @@ async function importarDoSupabase(email,senha){
       if(!senhaU||senhaU.length<6){rel.ignorados.push(u.login+' (sem senha)');continue}
       let uid;try{uid=await criarContaFirebase(u.login,senhaU)}catch(e){rel.ignorados.push(u.login+' ('+traduzErro(e)+')');continue}
       usuarios.push({...u,id:uid,primeiro:trocar?true:!!u.primeiro});
-      try{await fdb.collection('senhas').doc(uid).set({id:uid,senha:senhaU,atualizado:new Date().toISOString()});senhasUsuarios[uid]={id:uid,senha:senhaU}}catch(e){console.warn(e)}
       rel.criados++;
     }
     await sincronizarFila();
@@ -2793,27 +2793,16 @@ function matriz(ac={}){
 }
 
 async function carregarSenhas(){
+  // Senhas não são mais copiadas nem lidas: ficam apenas no Firebase Authentication.
   senhasUsuarios={};senhasStatus='';
-  if(atual?.perfil!=='admin')return;
-  try{(await fdb.collection('senhas').get()).docs.forEach(d=>{senhasUsuarios[d.id]=d.data()})}
-  catch(e){console.warn('Senhas indisponíveis:',e);senhasStatus='indisponivel'}
 }
-async function definirSenhaServidor(id,senha){
-  // Guarda a cópia da senha visível ao Administrador (a senha de login é definida ao criar a conta).
-  const reg={id,senha,atualizado:new Date().toISOString()};
-  await fdb.collection('senhas').doc(id).set(reg);
-  senhasUsuarios[id]=reg;
-}
+async function definirSenhaServidor(){}
 async function registrarMinhaSenha(senha){
   if(!atual)return;
   try{await definirSenhaServidor(atual.id,senha)}catch(e){console.warn('Não foi possível registrar a senha:',e)}
 }
-function celulaSenha(x){
-  if(atual?.perfil!=='admin')return '<span class="font-mono text-xs text-slate-600">••••••</span>';
-  if(senhasStatus==='indisponivel')return '<span class="text-xs text-amber-600" title="Sem permissão para ler as senhas no Firebase.">Indisponível</span>';
-  const s=senhasUsuarios[x.id]?.senha;
-  if(!s)return '<span class="text-xs text-slate-400" title="A senha será registrada quando for definida ou alterada pelo sistema.">Não registrada</span>';
-  return `<span class="inline-flex items-center gap-2"><span class="font-mono text-xs text-slate-800 senha-valor" data-senha="${esc(s)}">••••••</span><button type="button" class="ver-senha text-[11px] font-bold text-blue-600 hover:text-blue-800" data-id="${esc(x.id)}">Mostrar</button></span>`;
+function celulaSenha(){
+  return '<span class="font-mono text-xs text-slate-600">••••••</span>';
 }
 function seloNivel(p){
   const cls=p==='admin'?'bg-blue-50 text-blue-700 border border-blue-200':p==='master'?'bg-violet-50 text-violet-700 border border-violet-200':'bg-slate-100 text-slate-700';
@@ -2959,7 +2948,6 @@ function excluirUsuario(id){
   if(confirm('Tem certeza que deseja excluir este usuário?')){
     usuarios=usuarios.filter(x=>x.id!==id);
     delete senhasUsuarios[id];
-    fdb.collection('senhas').doc(id).delete().catch(()=>{});
     save();
     renderUsuarios();
     toast('Usuário excluído.');
@@ -3006,7 +2994,6 @@ async function primeiroAdministrador(email,senha){
     const b=fdb.batch();
     b.set(fdb.collection('perfis').doc(uid),perfil);
     b.set(fdb.collection('config').doc('inicial'),{criadoEm:agora,por:email});
-    b.set(fdb.collection('senhas').doc(uid),{id:uid,senha,atualizado:agora});
     await b.commit();
   }catch(e){await sairDoServidor();return erro('Não foi possível criar o administrador: '+traduzErro(e))}
   await iniciarSessao(cred.user,{importar:{email,senha}});
