@@ -1690,6 +1690,76 @@ function salvarModelo(){
   modelo=lerModeloDaTela();
   save();toast('Modelo padrão atualizado com sucesso.');
 }
+/* ---------- Layout profissional dos documentos (visualização e impressão) ---------- */
+const CSS_DOCUMENTO=`
+.doc{position:relative;font-family:Georgia,'Times New Roman',serif;font-size:11pt;line-height:1.6;color:#1a1a1a}
+.doc-cab{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-bottom:14px;border-bottom:2px solid #1e3a5f;margin-bottom:30px}
+.doc-cab-logo{min-height:40px;display:flex;align-items:center}
+.doc-logo{display:block;max-width:190px;max-height:64px;object-fit:contain}
+.doc-cab-info{text-align:right;font-family:Helvetica,Arial,sans-serif;display:flex;flex-direction:column;gap:2px;font-size:8.5pt;color:#64748b;line-height:1.35}
+.doc-cab-info .doc-cab-rotulo{text-transform:uppercase;letter-spacing:.12em;font-size:7.5pt}
+.doc-cab-info b{font-size:10.5pt;color:#1e3a5f;letter-spacing:.02em}
+.doc-titulo{font-family:Helvetica,Arial,sans-serif;text-align:center;font-size:14pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0f172a;margin:0 0 6px;line-height:1.35}
+.doc-subtitulo{text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:9pt;color:#64748b;margin:0 0 24px}
+.doc-resumo{width:100%;border-collapse:collapse;margin:0 0 28px;font-family:Helvetica,Arial,sans-serif;font-size:9pt;line-height:1.45;break-inside:avoid}
+.doc-resumo caption{caption-side:top;text-align:left;font-size:7.5pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#1e3a5f;padding-bottom:6px}
+.doc-resumo th{width:26%;text-align:left;background:#f1f5f9;color:#334155;font-weight:700;padding:7px 10px;border:1px solid #cbd5e1;vertical-align:top}
+.doc-resumo td{padding:7px 10px;border:1px solid #cbd5e1;color:#0f172a}
+.doc-par{margin:0 0 10px;text-align:justify;white-space:pre-line}
+.doc-recuo{text-indent:2.5em}
+.doc-clausula{margin-top:22px}
+.doc-clausula h2{font-family:Helvetica,Arial,sans-serif;font-size:9.5pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#1e3a5f;margin:0 0 10px;padding-bottom:4px;border-bottom:1px solid #cbd5e1;break-after:avoid;line-height:1.4}
+.doc-sub{display:flex;gap:10px;margin:0 0 9px;text-align:justify;break-inside:avoid}
+.doc-num{flex:0 0 2.6em;font-weight:700;color:#1e3a5f}
+.doc-sub-texto{flex:1;min-width:0}
+.doc-sub-texto>p{margin:0;white-space:pre-line}
+.doc-item{margin:5px 0 0 1.2em;text-align:justify;white-space:pre-line}
+.doc-fecho{margin-top:26px}
+.doc-local{text-align:center;margin:30px 0 60px}
+.doc-assinaturas{display:grid;grid-template-columns:1fr 1fr;gap:60px 48px;font-family:Helvetica,Arial,sans-serif;text-align:center}
+.doc-ass{display:flex;flex-direction:column;gap:2px;font-size:9pt;color:#475569;break-inside:avoid}
+.doc-ass-linha{border-top:1px solid #334155;margin-bottom:6px}
+.doc-ass b{color:#0f172a;font-size:9.5pt}
+.doc-ass .doc-ass-papel{letter-spacing:.1em;font-size:8pt;font-weight:700;color:#1e3a5f}
+.doc-testemunhas-rotulo{margin:52px 0 44px;font-family:Helvetica,Arial,sans-serif;font-size:8pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#64748b}
+.doc-anexo{break-before:page;margin-top:44px}
+.doc-marca{position:absolute;top:320px;left:0;right:0;text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:88pt;font-weight:800;color:rgba(30,58,95,.07);transform:rotate(-30deg);pointer-events:none;letter-spacing:.1em;z-index:0}
+mark.var-modelo{background:#dbeafe;color:#1e3a8a;padding:0 2px;border-radius:3px}
+@media (max-width:767px){.doc-cab{flex-direction:column;align-items:flex-start}.doc-cab-info{text-align:left}.doc-assinaturas{grid-template-columns:1fr;gap:44px}.doc-resumo th{width:36%}}
+@media print{.doc-marca{position:fixed;top:42%}}
+`;
+{const st=document.createElement('style');st.id='cssDocumento';st.textContent=CSS_DOCUMENTO;document.head.appendChild(st)}
+let rodapeDocumento='';
+function docLogoHtml(){const l=obterLogoRelatorio();return /^data:image\/(png|jpeg|webp);base64,/.test(l)?`<img class="doc-logo" alt="Logomarca" src="${l}">`:''}
+// recebe HTML já escapado; itens com letra — a), b) — não levam travessão
+function docItemHtml(h){h=String(h).replace(/^\s*-\s*/,'');return `<p class="doc-item">${/^\(?[a-z]{1,4}\)/i.test(h)?'':'– '}${h}</p>`}
+function docClausulasHtml(lista,fmt){
+  listaNumeracao=lista;
+  return lista.map((c,i)=>{
+    const subs=subclausulasDaClausula(c),itens=sub=>(sub.itens||[]).map(it=>docItemHtml(fmt(String(it).replace(/^\s*-\s*/,''),i))).join('');
+    if(clausulaSemNumero(c))return `<section class="doc-clausula"><h2>${esc(c.titulo)}</h2>${subs.map(sub=>`<p class="doc-par">${fmt(String(sub.texto||textoSub(sub)),i)}</p>${itens(sub)}`).join('')}</section>`;
+    return `<section class="doc-clausula"><h2>${esc(c.titulo)}</h2>${subs.map((sub,j)=>`<div class="doc-sub"><span class="doc-num">${numeroSub(c,i,j)}</span><div class="doc-sub-texto"><p>${fmt(textoSub(sub),i)}</p>${itens(sub)}</div></div>`).join('')}</section>`;
+  }).join('');
+}
+// o = {rotulo, numero, data, titulo, subtitulo, resumo:[[rótulo, html]], abertura, corpo, fecho, local, assinaturas:[{nome,papel,doc}], testemunhas:[nome], anexo, marca, rodape} — valores em HTML já escapado
+function montarDocumentoHtml(o){
+  rodapeDocumento=o.rodape||'';
+  const ass=l=>l.map(a=>`<div class="doc-ass"><div class="doc-ass-linha"></div><b>${a.nome}</b><span class="doc-ass-papel">${a.papel}</span>${a.doc?`<span>${a.doc}</span>`:''}</div>`).join('');
+  return `<div class="doc">${o.marca?`<div class="doc-marca" aria-hidden="true">${esc(o.marca)}</div>`:''}
+    <header class="doc-cab"><div class="doc-cab-logo">${docLogoHtml()}</div><div class="doc-cab-info"><span class="doc-cab-rotulo">${o.rotulo}</span><b>${o.numero}</b><span>${o.data}</span></div></header>
+    <h1 class="doc-titulo">${o.titulo}</h1>${o.subtitulo?`<p class="doc-subtitulo">${o.subtitulo}</p>`:''}
+    ${o.resumo?.length?`<table class="doc-resumo"><caption>Quadro-resumo</caption><tbody>${o.resumo.filter(([,v])=>v).map(([k,v])=>`<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join('')}</tbody></table>`:''}
+    ${o.abertura?`<p class="doc-par doc-recuo">${o.abertura}</p>`:''}
+    ${o.corpo}
+    <p class="doc-par doc-recuo doc-fecho">${o.fecho}</p>
+    <p class="doc-local">${o.local}</p>
+    <div class="doc-assinaturas">${ass(o.assinaturas)}</div>
+    ${o.testemunhas?.length?`<p class="doc-testemunhas-rotulo">Testemunhas</p><div class="doc-assinaturas">${ass(o.testemunhas.map(n=>({nome:n,papel:'TESTEMUNHA'})))}</div>`:''}
+    ${o.anexo||''}</div>`;
+}
+const docParte=(nome,doc)=>esc(nome||'')+(String(doc||'').trim()?` <span style="color:#64748b">— CNPJ/CPF nº ${esc(doc)}</span>`:'');
+const docVigencia=x=>x.inicio||x.fim?`${esc(dataBR(x.inicio)||'—')} a ${esc(dataBR(x.fim)||'—')}`:'';
+const docValor=x=>x.dadosProposta?.valorMensal?esc(x.dadosProposta.valorMensal)+' mensais':(String(x.valor??'').trim()?esc(moeda(x.valor)):'');
 function lerModeloDaTela(){
   return [...document.querySelectorAll('.model-clause')].map(cl=>({titulo:cl.querySelector('.mtitulo').value,texto:'',subclausulas:[...cl.querySelectorAll('.model-sub')].map(sub=>({texto:sub.querySelector('.stexto').value,itens:[...sub.querySelectorAll('.itexto')].map(el=>el.value.replace(/^\s*-\s*/,''))}))}));
 }
@@ -1697,27 +1767,19 @@ function lerModeloDaTela(){
 function visualizarModelo(){
   const lista=document.querySelector('.model-clause')?lerModeloDaTela():modelo;
   if(!lista.length)return toast('O modelo ainda não possui cláusulas.');
-  listaNumeracao=lista;
   const marcar=t=>esc(t).replace(/\[([^\]]+)\]/g,'<mark class="var-modelo">[$1]</mark>');
-  const item=it=>`<p class="report-item">- ${marcar(String(it).replace(/^\s*-\s*/,''))}</p>`;
-  const temQualificacao=lista.some(clausulaSemNumero);
-  const corpo=lista.map((c,i)=>clausulaSemNumero(c)
-    ?`<h3 class="report-clause">${esc(c.titulo)}</h3>${subclausulasDaClausula(c).map(sub=>`<p class="report-pre">${marcar(String(sub.texto||textoSub(sub)))}</p>${(sub.itens||[]).map(item).join('')}`).join('')}`
-    :`<h3 class="report-clause">${esc(c.titulo)}</h3>${subclausulasDaClausula(c).map((sub,j)=>`<div class="report-sub"><span class="report-number">${numeroSub(c,i,j)}</span><span class="report-sub-text">${marcar(textoSub(sub))}</span>${(sub.itens||[]).map(item).join('')}</div>`).join('')}`).join('');
   const exemplo={contratante:'[CONTRATANTE]',docContratante:'[DOC_CONTRATANTE]',enderecoContratante:'[ENDERECO_CONTRATANTE]',contratada:'[CONTRATADA]',docContratada:'[DOC_CONTRATADA]',enderecoContratada:'[ENDERECO_CONTRATADA]'};
-  const logo=obterLogoRelatorio();
-  $('preview').innerHTML=`
-    ${/^data:image\/(png|jpeg|webp);base64,/.test(logo)?`<img class="report-logo" alt="Logomarca" src="${logo}">`:''}
-    <h1 class="text-center text-xl font-bold tracking-widest mb-1">MODELO PADRÃO DE CONTRATO</h1>
-    <p class="text-center text-xs font-sans text-slate-500 mb-8">Pré-visualização · ${lista.length} cláusula(s) · campos destacados serão preenchidos em cada contrato</p>
-    ${temQualificacao?'':`<p class="text-justify indent-8 mb-4">${marcar(aberturaPadrao(exemplo))}</p>`}
-    ${corpo}
-    <p class="text-justify indent-8 mt-6">E por estarem justos e contratados, assinam o presente instrumento em duas vias de igual teor.</p>
-    <p class="text-center mt-12 font-sans">${marcar('[CIDADE]')}, ${marcar('[DATA]')}.</p>
-    <div class="grid grid-cols-2 gap-16 mt-20 font-sans text-center text-xs">
-      <div class="border-t border-slate-400 pt-3"><b>${marcar('[CONTRATANTE]')}</b><br><span class="text-slate-500">CONTRATANTE</span></div>
-      <div class="border-t border-slate-400 pt-3"><b>${marcar('[CONTRATADA]')}</b><br><span class="text-slate-500">CONTRATADA</span></div>
-    </div>`;
+  $('preview').innerHTML=montarDocumentoHtml({
+    rotulo:'Modelo padrão',numero:'Contrato nº '+marcar('[NUMERO]'),data:'Pré-visualização',
+    titulo:'Instrumento Particular de Contrato',subtitulo:`${lista.length} cláusula(s) · os campos destacados serão preenchidos em cada contrato`,
+    resumo:[['Contratante',marcar('[CONTRATANTE]')+' — CNPJ/CPF nº '+marcar('[DOC_CONTRATANTE]')],['Contratada',marcar('[CONTRATADA]')+' — CNPJ/CPF nº '+marcar('[DOC_CONTRATADA]')],['Objeto',marcar('[OBJETO]')],['Valor',marcar('[VALOR]')],['Vigência',marcar('[INICIO]')+' a '+marcar('[FIM]')]],
+    abertura:lista.some(clausulaSemNumero)?'':marcar(aberturaPadrao(exemplo)),
+    corpo:docClausulasHtml(lista,t=>marcar(t)),
+    fecho:'E, por estarem assim justas e contratadas, as PARTES assinam o presente instrumento, para que produza seus efeitos legais.',
+    local:marcar('[CIDADE]')+', '+marcar('[DATA]')+'.',
+    assinaturas:[{nome:marcar('[CONTRATANTE]'),papel:'CONTRATANTE',doc:'CNPJ/CPF nº '+marcar('[DOC_CONTRATANTE]')},{nome:marcar('[CONTRATADA]'),papel:'CONTRATADA',doc:'CNPJ/CPF nº '+marcar('[DOC_CONTRATADA]')}],
+    rodape:'Modelo padrão de contrato'
+  });
   $('overlayTitulo').textContent='Visualização do Modelo Padrão';
   $('overlay').classList.remove('opacity-0','pointer-events-none');
 }
@@ -2064,7 +2126,7 @@ function carregarJsPDF(){
 function logoParaPng(dataUrl){return new Promise(resolve=>{if(!/^data:image\/(png|jpeg|webp);base64,/.test(dataUrl||''))return resolve(null);const img=new Image();img.onload=()=>{try{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);resolve({url:c.toDataURL('image/png'),w:img.naturalWidth,h:img.naturalHeight})}catch(e){resolve(null)}};img.onerror=()=>resolve(null);img.src=dataUrl})}
 function textoPdf(v){return String(v??'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[^\x09\x0A\x0D\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2022\u2026\u20AC]/g,'')}
 function criarRedatorPdf(doc){
-  const M=20,LARG=210-2*M,TOPO=20,FUNDO=277;const st={y:TOPO};
+  const M=20,LARG=210-2*M,TOPO=18,FUNDO=278;const st={y:TOPO};
   const altLinha=t=>t*0.3528*1.5;
   const garantir=h=>{if(st.y+h>FUNDO){doc.addPage();st.y=TOPO}};
   // justificação nativa do jsPDF (espaçamento Tw); a margem de 1,5 mm compensa a métrica levemente curta das maiúsculas
@@ -2084,55 +2146,97 @@ function criarRedatorPdf(doc){
   };
   const assinaturas=(partes)=>{
     for(let k=0;k<partes.length;k+=2){
-      garantir(26);
-      partes.slice(k,k+2).forEach(([nome,papel],n)=>{const cx=M+LARG/4+n*LARG/2;doc.setDrawColor(90);doc.line(cx-35,st.y,cx+35,st.y);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(doc.splitTextToSize(textoPdf(nome),70)[0],cx,st.y+5,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(papel,cx,st.y+9.5,{align:'center'})});
-      st.y+=26;
+      garantir(30);
+      partes.slice(k,k+2).forEach(([nome,papel,docto],n)=>{const cx=M+LARG/4+n*LARG/2;doc.setDrawColor(51,65,85);doc.setLineWidth(0.25);doc.line(cx-36,st.y,cx+36,st.y);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(15,23,42);doc.text(doc.splitTextToSize(textoPdf(nome),72)[0],cx,st.y+5,{align:'center'});doc.setFontSize(7.5);doc.setTextColor(30,58,95);doc.text(papel,cx,st.y+9.5,{align:'center'});if(docto){doc.setFont('helvetica','normal');doc.setTextColor(100,116,139);doc.text(textoPdf(docto),cx,st.y+13.5,{align:'center'})}doc.setTextColor(0)});
+      st.y+=30;
     }
+  };
+  // rótulo em caixa alta (ex.: TESTEMUNHAS)
+  const rotulo=(t,antes=6,depois=4)=>{garantir(antes+depois+34);st.y+=antes;doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(100,116,139);doc.text(textoPdf(t).toUpperCase(),M,st.y);doc.setTextColor(0);st.y+=depois};
+  // cabeçalho: logo à esquerda, identificação à direita e filete azul
+  const cabecalho=async(rot,numero,data)=>{
+    const logo=await logoParaPng(obterLogoRelatorio());let h=10;
+    if(logo){const e=Math.min(48/logo.w,17/logo.h),w=logo.w*e;h=logo.h*e;doc.addImage(logo.url,'PNG',M,st.y,w,h)}
+    const meio=st.y+Math.max(h,10)/2;
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(100,116,139);doc.text(textoPdf(rot).toUpperCase(),210-M,meio-3.6,{align:'right'});
+    doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(30,58,95);doc.text(textoPdf(numero),210-M,meio+0.6,{align:'right'});
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(100,116,139);doc.text(textoPdf(data),210-M,meio+4.4,{align:'right'});
+    st.y+=Math.max(h,10)+4;doc.setDrawColor(30,58,95);doc.setLineWidth(0.6);doc.line(M,st.y,210-M,st.y);doc.setTextColor(0);st.y+=9;
+  };
+  const tituloDoc=(t,sub)=>{
+    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(15,23,42);
+    doc.splitTextToSize(textoPdf(t).toUpperCase(),LARG).forEach(l=>{garantir(7);doc.text(l,105,st.y+4,{align:'center'});st.y+=6.2});
+    if(sub){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(100,116,139);doc.splitTextToSize(textoPdf(sub),LARG).forEach(l=>{doc.text(l,105,st.y+3.5,{align:'center'});st.y+=4.4})}
+    doc.setTextColor(0);st.y+=7;
+  };
+  // quadro-resumo: tabela de duas colunas
+  const resumo=(linhas)=>{
+    linhas=linhas.filter(([,v])=>String(v||'').trim());if(!linhas.length)return;
+    const c1=44,c2=LARG-c1,pad=2.4,lh=3.9;
+    doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(30,58,95);garantir(10);doc.text('QUADRO-RESUMO',M,st.y+2);st.y+=4;
+    doc.setLineWidth(0.2);doc.setDrawColor(203,213,225);
+    linhas.forEach(([k,v])=>{
+      doc.setFont('helvetica','normal');doc.setFontSize(8.5);const ls=doc.splitTextToSize(textoPdf(v),c2-2*pad),h=ls.length*lh+2*pad-0.6;
+      garantir(h);
+      doc.setFillColor(241,245,249);doc.rect(M,st.y,c1,h,'FD');doc.rect(M+c1,st.y,c2,h,'S');
+      doc.setFont('helvetica','bold');doc.setTextColor(51,65,85);doc.text(textoPdf(k),M+pad,st.y+pad+2.6);
+      doc.setFont('helvetica','normal');doc.setTextColor(15,23,42);ls.forEach((l,n)=>doc.text(l,M+c1+pad,st.y+pad+2.6+n*lh));
+      st.y+=h;
+    });
+    doc.setTextColor(0);st.y+=8;
+  };
+  const tituloClausula=(t)=>{
+    garantir(altLinha(11)*4);st.y+=3;
+    doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(30,58,95);
+    doc.splitTextToSize(textoPdf(t).toUpperCase(),LARG).forEach(l=>{doc.text(l,M,st.y+3.4);st.y+=4.6});
+    st.y+=0.6;doc.setDrawColor(203,213,225);doc.setLineWidth(0.2);doc.line(M,st.y,210-M,st.y);doc.setTextColor(0);st.y+=2.5;
   };
   const rodape=(rotulo)=>{
     const total=doc.getNumberOfPages();
-    for(let p=1;p<=total;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120);doc.text(textoPdf(rotulo).slice(0,90),M,290);doc.text(`Página ${p} de ${total}`,210-M,290,{align:'right'});doc.setTextColor(0)}
+    for(let p=1;p<=total;p++){doc.setPage(p);doc.setDrawColor(203,213,225);doc.setLineWidth(0.2);doc.line(M,285.5,210-M,285.5);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(100,116,139);doc.text(textoPdf(rotulo).slice(0,90),M,290);doc.text(`Página ${p} de ${total}`,210-M,290,{align:'right'});doc.setTextColor(0)}
   };
   const logoTopo=async()=>{const logo=await logoParaPng(obterLogoRelatorio());if(logo){const e=Math.min(45/logo.w,22/logo.h),w=logo.w*e,h=logo.h*e;doc.addImage(logo.url,'PNG',105-w/2,st.y,w,h);st.y+=h+6}};
-  return {st,M,LARG,TOPO,FUNDO,altLinha,garantir,paragrafo,assinaturas,rodape,logoTopo};
+  return {st,M,LARG,TOPO,FUNDO,altLinha,garantir,paragrafo,assinaturas,rodape,logoTopo,cabecalho,tituloDoc,resumo,tituloClausula,rotulo};
 }
 function ordinalClausula(n){return ORDINAIS[n-1]||('Nº '+n)}
 
+// item com letra — a), b) — sem travessão
+const itemPdf=t=>{t=String(t).replace(/^\s*-\s*/,'');return (/^\(?[a-z]{1,4}\)/i.test(t)?'':'– ')+t};
 async function gerarPdfContrato(x){
   const JsPDF=await carregarJsPDF();
   const doc=new JsPDF({unit:'mm',format:'a4'});
   const r=criarRedatorPdf(doc);
-  await r.logoTopo();
+  await r.cabecalho('Instrumento particular',`Contrato nº ${x.numero||'—'}`,`Emitido em ${new Date().toLocaleDateString('pt-BR')}`);
   const lista=x.clausulas||modelo;listaNumeracao=lista;const temQualificacao=lista.some(clausulaSemNumero);
-  r.paragrafo(tituloContrato(x),{tam:14,estilo:'bold',alinhar:'center',depois:1});
-  r.paragrafo(`Nº ${x.numero||''} · ${x.tipo||'Contrato'}`,{tam:9,fonte:'helvetica',alinhar:'center',depois:x.dadosProposta?2:8});
-  if(x.dadosProposta)r.paragrafo(referenciaProposta(x),{tam:9,fonte:'helvetica',alinhar:'center',depois:8});
+  r.tituloDoc(tituloContrato(x),[x.tipo||'',x.dadosProposta?referenciaProposta(x):''].filter(Boolean).join(' · '));
+  const parte=(n,d)=>(n||'')+(String(d||'').trim()?` — CNPJ/CPF nº ${d}`:'');
+  r.resumo([['Contratante',parte(x.contratante,x.docContratante)],['Contratada',parte(x.contratada,x.docContratada)],['Objeto',x.dadosProposta?.sistema||x.nome||''],['Valor',x.dadosProposta?.valorMensal?x.dadosProposta.valorMensal+' mensais':(String(x.valor??'').trim()?moeda(x.valor):'')],['Vigência',x.inicio||x.fim?`${dataBR(x.inicio)||'—'} a ${dataBR(x.fim)||'—'}`:'']]);
   if(!temQualificacao)r.paragrafo(aberturaPadrao(x),{primeira:12,depois:5});
   lista.forEach((c,i)=>{
-    r.garantir(r.altLinha(11)*3);
-    r.paragrafo(c.titulo,{estilo:'bold',alinhar:'left',depois:2});
-    if(clausulaSemNumero(c)){subclausulasDaClausula(c).forEach(sub=>{r.paragrafo(substituir(String(sub.texto||textoSub(sub)),x,i),{depois:2.5});(sub.itens||[]).forEach(it=>r.paragrafo('- '+substituir(String(it).replace(/^\s*-\s*/,''),x,i),{recuo:8,depois:1}))});r.st.y+=2;return}
+    r.tituloClausula(c.titulo);
+    if(clausulaSemNumero(c)){subclausulasDaClausula(c).forEach(sub=>{r.paragrafo(substituir(String(sub.texto||textoSub(sub)),x,i),{depois:2.5});(sub.itens||[]).forEach(it=>r.paragrafo(itemPdf(substituir(String(it).replace(/^\s*-\s*/,''),x,i)),{recuo:6,depois:1}))});r.st.y+=1;return}
     subclausulasDaClausula(c).forEach((sub,j)=>{
       const num=`${numeroClausula(c.titulo,i)}.${j+1}`;r.garantir(r.altLinha(11)*2);
-      doc.setFont('times','bold');doc.setFontSize(11);doc.text(num,r.M+4,r.st.y+r.altLinha(11)*0.8);
-      r.paragrafo(substituir(textoSub(sub),x,i),{recuo:14,depois:1.5});
-      (sub.itens||[]).forEach(it=>r.paragrafo('- '+substituir(String(it).replace(/^\s*-\s*/,''),x,i),{recuo:20,depois:1}));
+      doc.setFont('times','bold');doc.setFontSize(11);doc.setTextColor(30,58,95);doc.text(num,r.M,r.st.y+r.altLinha(11)*0.8);doc.setTextColor(0);
+      r.paragrafo(substituir(textoSub(sub),x,i),{recuo:11,depois:1.5});
+      (sub.itens||[]).forEach(it=>r.paragrafo(itemPdf(substituir(String(it).replace(/^\s*-\s*/,''),x,i)),{recuo:16,depois:1}));
     });
-    r.st.y+=2;
+    r.st.y+=1;
   });
-  r.paragrafo(x.formaAssinatura==='govbr'?'E por estarem justos e contratados, assinam o presente instrumento eletronicamente, por meio do Assinador gov.br (assinatura eletrônica avançada, Lei nº 14.063/2020).':'E por estarem justos e contratados, assinam o presente instrumento eletronicamente, por meio da plataforma Autentique.',{primeira:12,depois:10});
-  r.paragrafo(`${localContrato(x)}, ${new Date().toLocaleDateString('pt-BR')}.`,{alinhar:'center',depois:18});
-  const partes=[[x.contratante,'CONTRATANTE'],[x.contratada,'CONTRATADA'],...(x.signatarios||[]).filter(s=>s.papel==='Testemunha'&&s.nome).map(s=>[s.nome,'TESTEMUNHA'])];
-  r.assinaturas(partes);
+  r.st.y+=4;r.garantir(72); // fecho, local/data e assinaturas na mesma página
+  r.paragrafo(x.formaAssinatura==='govbr'?'E, por estarem assim justas e contratadas, as PARTES assinam o presente instrumento eletronicamente, por meio do Assinador gov.br (assinatura eletrônica avançada, Lei nº 14.063/2020).':'E, por estarem assim justas e contratadas, as PARTES assinam o presente instrumento eletronicamente, por meio da plataforma Autentique.',{primeira:12,depois:8});
+  r.paragrafo(`${localContrato(x)}, ${new Date().toLocaleDateString('pt-BR')}.`,{alinhar:'center',depois:20});
+  const docto=d=>String(d||'').trim()?`CNPJ/CPF nº ${d}`:'';
+  r.assinaturas([[x.contratante,'CONTRATANTE',docto(x.docContratante)],[x.contratada,'CONTRATADA',docto(x.docContratada)]]);
+  const test=(x.signatarios||[]).filter(s=>s.papel==='Testemunha'&&s.nome).map(s=>[s.nome,'TESTEMUNHA']);
+  if(test.length){r.rotulo('Testemunhas',4,14);r.assinaturas(test)}
   const anexo=anexoProposta(x);
   if(anexo.length){
     doc.addPage();r.st.y=r.TOPO;
-    r.paragrafo(`ANEXO I – PROPOSTA COMERCIAL Nº ${x.dadosProposta.numero}`,{estilo:'bold',alinhar:'left',depois:4});
-    anexo.forEach(([k,v])=>r.paragrafo(`• ${k}: ${v}`,{recuo:4,depois:1.5}));
-    r.paragrafo('• Módulos contratados:',{recuo:4,depois:1});
-    r.paragrafo(x.dadosProposta.tabelaModulos||'',{recuo:10,alinhar:'left',depois:2});
+    r.tituloClausula(`ANEXO I – PROPOSTA COMERCIAL Nº ${x.dadosProposta.numero}`);r.st.y+=2;
+    r.resumo([...anexo,['Módulos contratados',x.dadosProposta.tabelaModulos||'']]);
   }
-  r.rodape(`${x.numero||''} — ${x.nome||''}`);
+  r.rodape(`Contrato nº ${x.numero||''} — ${x.nome||''}`);
   return doc.output('datauristring').split(',')[1];
 }
 
@@ -2140,15 +2244,14 @@ async function gerarPdfAditivo(contrato,aditivo){
   const JsPDF=await carregarJsPDF();
   const doc=new JsPDF({unit:'mm',format:'a4'});
   const r=criarRedatorPdf(doc);
-  await r.logoTopo();
-  r.paragrafo('ADITIVO CONTRATUAL',{tam:14,estilo:'bold',alinhar:'center',depois:1});
-  r.paragrafo(`Nº ${aditivo.numero||''} · Ao contrato nº ${contrato.numero||''} — ${contrato.nome||''}`,{tam:9,fonte:'helvetica',alinhar:'center',depois:8});
+  await r.cabecalho('Aditivo contratual',`Aditivo nº ${aditivo.numero||'—'}`,`Ao contrato nº ${contrato.numero||'—'}`);
+  r.tituloDoc('Termo Aditivo ao Contrato',contrato.nome||'');
   r.paragrafo(`Pelo presente instrumento particular, ${contrato.contratante}, doravante denominada CONTRATANTE, e ${contrato.contratada}, doravante denominada CONTRATADA, já qualificadas no contrato nº ${contrato.numero}, celebrado entre as partes, resolvem firmar o presente ADITIVO CONTRATUAL, que se regerá pelas cláusulas seguintes:`,{primeira:12,depois:5});
   if(aditivo.justificativa){
-    r.paragrafo('DOS CONSIDERANDOS',{estilo:'bold',alinhar:'left',depois:2});
+    r.tituloClausula('DOS CONSIDERANDOS');
     r.paragrafo(aditivo.justificativa,{recuo:14,depois:5});
   }
-  r.paragrafo('CLÁUSULA PRIMEIRA – DAS ALTERAÇÕES',{estilo:'bold',alinhar:'left',depois:2});
+  r.tituloClausula('CLÁUSULA PRIMEIRA – DAS ALTERAÇÕES');
   const alteracoes=[];
   if(aditivo.novoObjeto)alteracoes.push(`O objeto contratual passa a contar também com: ${aditivo.novoObjeto}.`);
   if(aditivo.novoValor)alteracoes.push(`O valor do contrato, antes ${contrato.valor||'não informado'}, passa a ser ${aditivo.novoValor}.`);
@@ -2156,7 +2259,7 @@ async function gerarPdfAditivo(contrato,aditivo){
   if(!alteracoes.length)alteracoes.push('As alterações estão descritas nas cláusulas seguintes.');
   alteracoes.forEach((t,i)=>r.paragrafo(`1.${i+1} ${t}`,{recuo:14,depois:1.5}));
   (aditivo.clausulas||[]).forEach((t,i)=>{
-    r.paragrafo(`CLÁUSULA ${ordinalClausula(i+2)} – DISPOSIÇÃO ADICIONAL`,{estilo:'bold',alinhar:'left',depois:2});
+    r.tituloClausula(`CLÁUSULA ${ordinalClausula(i+2)} – DISPOSIÇÃO ADICIONAL`);
     r.paragrafo(`${i+2}.1 ${t}`,{recuo:14,depois:2});
   });
   r.paragrafo('Permanecem inalteradas e em pleno vigor as demais cláusulas do contrato original, ratificando-se este aditivo em todos os seus termos.',{primeira:12,depois:10});
@@ -2279,29 +2382,26 @@ function visualizarAditivo(id){
   const a=(c.aditivos||[]).find(x=>x.id===id);if(!a)return;
   const alteracoes=[];
   if(a.novoObjeto)alteracoes.push(`O objeto contratual passa a contar também com: ${esc(a.novoObjeto)}.`);
-  if(a.novoValor)alteracoes.push(`O valor do contrato passa de ${esc(c.valor||'não informado')} para ${esc(a.novoValor)}.`);
+  if(a.novoValor)alteracoes.push(`O valor do contrato passa de ${esc(c.valor?moeda(c.valor):'não informado')} para ${esc(a.novoValor)}.`);
   if(a.novaVigenciaFim)alteracoes.push(`O término da vigência, antes previsto para ${esc(dataBR(c.fim)||'data não informada')}, passa a ser ${esc(dataBR(a.novaVigenciaFim))}.`);
-  const clausulasExtra=(a.clausulas||[]).map((t,i)=>`<h3 class="report-clause">CLÁUSULA ${ordinalClausula(i+2)} – DISPOSIÇÃO ADICIONAL</h3><div class="report-sub"><span class="report-number">${i+2}.1</span><span class="report-sub-text">${esc(t)}</span></div>`).join('');
-  const testemunhas=(a.signatarios||[]).filter(s=>s.papel==='Testemunha'&&String(s.nome||'').trim());
-  const assinaturasTestemunhas=testemunhas.length?`<div class="report-witnesses">${testemunhas.map(s=>`<div class="report-witness"><b>${esc(s.nome)}</b><br>TESTEMUNHA</div>`).join('')}</div>`:'';
-  const logo=obterLogoRelatorio();
-  $('preview').innerHTML=`
-    ${/^data:image\/(png|jpeg|webp);base64,/.test(logo)?`<img class="report-logo" alt="Logomarca" src="${logo}">`:''}
-    <h1 class="text-center text-xl font-bold tracking-widest mb-1">ADITIVO CONTRATUAL</h1>
-    <p class="text-center text-xs font-sans text-slate-500 mb-8">Nº ${esc(a.numero)} · Ao contrato nº ${esc(c.numero)} — ${esc(c.nome)}</p>
-    <p class="text-justify indent-8 mb-4">Pelo presente instrumento particular, ${esc(c.contratante)}, doravante denominada <b>CONTRATANTE</b>, e ${esc(c.contratada)}, doravante denominada <b>CONTRATADA</b>, já qualificadas no contrato nº ${esc(c.numero)}, resolvem firmar o presente <b>ADITIVO CONTRATUAL</b>, que se regerá pelas cláusulas seguintes:</p>
-    ${a.justificativa?`<h3 class="report-clause">DOS CONSIDERANDOS</h3><div class="report-sub"><span class="report-sub-text">${esc(a.justificativa)}</span></div>`:''}
-    <h3 class="report-clause">CLÁUSULA PRIMEIRA – DAS ALTERAÇÕES</h3>
-    ${alteracoes.length?alteracoes.map((t,i)=>`<div class="report-sub"><span class="report-number">1.${i+1}</span><span class="report-sub-text">${t}</span></div>`).join(''):'<div class="report-sub"><span class="report-sub-text">As alterações estão descritas nas cláusulas seguintes.</span></div>'}
-    ${clausulasExtra}
-    <p class="text-justify indent-8 mt-6">Permanecem inalteradas e em pleno vigor as demais cláusulas do contrato original, ratificando-se este aditivo em todos os seus termos.</p>
-    <p class="text-center mt-12 font-sans">${esc(c.foro||'Comarca Geral')}, ${esc(dataBR(a.data)||new Date().toLocaleDateString('pt-BR'))}.</p>
-    <div class="grid grid-cols-2 gap-16 mt-20 font-sans text-center text-xs">
-      <div class="border-t border-slate-400 pt-3"><b>${esc(c.contratante)}</b><br><span class="text-slate-500">CONTRATANTE</span></div>
-      <div class="border-t border-slate-400 pt-3"><b>${esc(c.contratada)}</b><br><span class="text-slate-500">CONTRATADA</span></div>
-    </div>
-    ${assinaturasTestemunhas}
-  `;
+  if(!alteracoes.length)alteracoes.push('As alterações estão descritas nas cláusulas seguintes.');
+  const sub=(n,t)=>`<div class="doc-sub"><span class="doc-num">${n}</span><div class="doc-sub-texto"><p>${t}</p></div></div>`;
+  const corpo=(a.justificativa?`<section class="doc-clausula"><h2>DOS CONSIDERANDOS</h2><p class="doc-par">${esc(a.justificativa)}</p></section>`:'')
+    +`<section class="doc-clausula"><h2>CLÁUSULA PRIMEIRA – DAS ALTERAÇÕES</h2>${alteracoes.map((t,i)=>sub('1.'+(i+1),t)).join('')}</section>`
+    +(a.clausulas||[]).map((t,i)=>`<section class="doc-clausula"><h2>CLÁUSULA ${ordinalClausula(i+2)} – DISPOSIÇÃO ADICIONAL</h2>${sub((i+2)+'.1',esc(t))}</section>`).join('')
+    +`<section class="doc-clausula"><h2>CLÁUSULA ${ordinalClausula((a.clausulas||[]).length+2)} – DA RATIFICAÇÃO</h2>${sub(((a.clausulas||[]).length+2)+'.1','Permanecem inalteradas e em pleno vigor as demais cláusulas do contrato original, ratificando-se este aditivo em todos os seus termos.')}</section>`;
+  $('preview').innerHTML=montarDocumentoHtml({
+    rotulo:'Aditivo contratual',numero:'Aditivo nº '+esc(a.numero||'—'),data:'Ao contrato nº '+esc(c.numero||'—'),
+    titulo:'Termo Aditivo ao Contrato',subtitulo:esc(c.nome||''),
+    resumo:[['Contrato original',`Nº ${esc(c.numero||'—')}${c.nome?' — '+esc(c.nome):''}`],['Contratante',docParte(c.contratante,c.docContratante)],['Contratada',docParte(c.contratada,c.docContratada)]],
+    abertura:`Pelo presente instrumento particular, ${esc(c.contratante)}, doravante denominada <b>CONTRATANTE</b>, e ${esc(c.contratada)}, doravante denominada <b>CONTRATADA</b>, já qualificadas no contrato nº ${esc(c.numero)}, resolvem firmar o presente <b>TERMO ADITIVO</b>, que se regerá pelas cláusulas seguintes:`,
+    corpo,fecho:'E, por estarem assim justas e acordadas, as PARTES assinam o presente termo aditivo, para que produza seus efeitos legais.',
+    local:`${esc(c.foro||'Comarca Geral')}, ${esc(dataBR(a.data)||new Date().toLocaleDateString('pt-BR'))}.`,
+    assinaturas:[{nome:esc(c.contratante),papel:'CONTRATANTE'},{nome:esc(c.contratada),papel:'CONTRATADA'}],
+    testemunhas:(a.signatarios||[]).filter(s=>s.papel==='Testemunha'&&String(s.nome||'').trim()).map(s=>esc(s.nome)),
+    rodape:`Aditivo nº ${a.numero||''} ao contrato nº ${c.numero||''}`
+  });
+  $('overlayTitulo').textContent='Visualização do Aditivo';
   $('overlay').classList.remove('opacity-0','pointer-events-none');
 }
 function atualizarPainelAssinaturaAditivo(x={}){
@@ -2433,8 +2533,9 @@ function editar(id){
   if(x.autentiqueId&&x.assinaturaStatus!=='Assinado por todos')consultarAutentique(true);
 }
 
-// Campo sem valor sai como [•] (a preencher), como no modelo de contrato
-function substituir(t,x,i){let v=x.vals?.[i]||{};return t.replace(/\[([^\]]+)\]/g,a=>{let r=valorVinculado(a,x)??v[a];return r==null||String(r).trim()===''?'[•]':r})}
+// Campo sem valor sai como linha em branco (a preencher à mão)
+const CAMPO_EM_BRANCO='_______________';
+function substituir(t,x,i){let v=x.vals?.[i]||{};return t.replace(/\[([^\]]+)\]/g,a=>{let r=valorVinculado(a,x)??v[a];return r==null||String(r).trim()===''?CAMPO_EM_BRANCO:r})}
 
 function tituloContrato(x){return x.dadosProposta?'CONTRATO DE LICENCIAMENTO DE USO DE SOFTWARE NA MODALIDADE SaaS':'INSTRUMENTO PARTICULAR DE CONTRATO'}
 function referenciaProposta(x){const d=x.dadosProposta;if(!d)return '';return `Referência: Proposta Comercial nº ${d.numero}, emitida em ${d.data}${d.aceiteData?' e aceita eletronicamente em '+d.aceiteData:''}.`}
@@ -2449,31 +2550,24 @@ function anexoProposta(x){const d=x.dadosProposta;if(!d)return [];return [
 function visualizar(id){
   let x=contratos.find(a=>a.id===id);
   if(!x)return;
-  let lista=x.clausulas||modelo;listaNumeracao=lista;
-  let temQualificacao=lista.some(clausulaSemNumero);
-  let corpo=lista.map((c,i)=>clausulaSemNumero(c)
-    ?`<h3 class="report-clause">${esc(c.titulo)}</h3>${subclausulasDaClausula(c).map(sub=>`<p class="report-pre">${esc(substituir(String(sub.texto||textoSub(sub)),x,i))}</p>${(sub.itens||[]).map(it=>`<p class="report-item">- ${esc(substituir(String(it).replace(/^\s*-\s*/,''),x,i))}</p>`).join('')}`).join('')}`
-    :`<h3 class="report-clause">${esc(c.titulo)}</h3>${subclausulasDaClausula(c).map((sub,j)=>`<div class="report-sub"><span class="report-number">${numeroSub(c,i,j)}</span><span class="report-sub-text">${esc(substituir(textoSub(sub),x,i))}</span>${(sub.itens||[]).map(it=>`<p class="report-item">- ${esc(substituir(String(it).replace(/^\s*-\s*/,''),x,i))}</p>`).join('')}</div>`).join('')}`).join('');
-  let testemunhas=(Array.isArray(x.signatarios)?x.signatarios:[]).filter(s=>s.papel==='Testemunha'&&String(s.nome||'').trim());
-  let assinaturasTestemunhas=testemunhas.length?`<div class="report-witnesses">${testemunhas.map(s=>`<div class="report-witness"><b>${esc(s.nome)}</b><br>TESTEMUNHA</div>`).join('')}</div>`:'';
-  let anexo=anexoProposta(x);
-  let logo=obterLogoRelatorio();
-  $('preview').innerHTML=`
-    ${/^data:image\/(png|jpeg|webp);base64,/.test(logo)?`<img class="report-logo" alt="Logomarca" src="${logo}">`:''}
-    <h1 class="text-center text-xl font-bold tracking-widest mb-1">${esc(tituloContrato(x))}</h1>
-    <p class="text-center text-xs font-sans text-slate-500 mb-${x.dadosProposta?'2':'8'}">Nº ${esc(x.numero)} · ${esc(x.tipo||'Contrato')} · Status: ${esc(x.status)}</p>
-    ${x.dadosProposta?`<p class="text-center text-xs font-sans mb-8">${esc(referenciaProposta(x))}</p>`:''}
-    ${temQualificacao?'':`<p class="text-justify indent-8 mb-4">${esc(aberturaPadrao(x))}</p>`}
-    ${corpo}
-    <p class="text-justify indent-8 mt-6">E por estarem justos e contratados, assinam o presente instrumento em duas vias de igual teor.</p>
-    <p class="text-center mt-12 font-sans">${esc(localContrato(x))}, ${new Date().toLocaleDateString('pt-BR')}.</p>
-    <div class="grid grid-cols-2 gap-16 mt-20 font-sans text-center text-xs">
-      <div class="border-t border-slate-400 pt-3"><b>${esc(x.contratante)}</b><br><span class="text-slate-500">CONTRATANTE</span></div>
-      <div class="border-t border-slate-400 pt-3"><b>${esc(x.contratada)}</b><br><span class="text-slate-500">CONTRATADA</span></div>
-    </div>
-    ${assinaturasTestemunhas}
-    ${anexo.length?`<h3 class="report-clause report-anexo">ANEXO I – PROPOSTA COMERCIAL Nº ${esc(x.dadosProposta.numero)}</h3>${anexo.map(([k,v])=>`<p class="report-item">• <b>${esc(k)}:</b> ${esc(v)}</p>`).join('')}<p class="report-item">• <b>Módulos contratados:</b></p><p class="report-pre report-item">${esc(x.dadosProposta.tabelaModulos||'')}</p>`:''}
-  `;
+  const lista=x.clausulas||modelo;
+  const testemunhas=(Array.isArray(x.signatarios)?x.signatarios:[]).filter(s=>s.papel==='Testemunha'&&String(s.nome||'').trim()).map(s=>esc(s.nome));
+  const anexo=anexoProposta(x);
+  const fecho=x.formaAssinatura==='govbr'?'E, por estarem assim justas e contratadas, as PARTES assinam o presente instrumento eletronicamente, por meio do Assinador gov.br (assinatura eletrônica avançada, Lei nº 14.063/2020).':x.formaAssinatura==='autentique'?'E, por estarem assim justas e contratadas, as PARTES assinam o presente instrumento eletronicamente, por meio da plataforma Autentique.':'E, por estarem assim justas e contratadas, as PARTES assinam o presente instrumento em 2 (duas) vias de igual teor e forma, na presença das testemunhas abaixo.';
+  $('preview').innerHTML=montarDocumentoHtml({
+    rotulo:'Instrumento particular',numero:'Contrato nº '+esc(x.numero||'—'),data:'Emitido em '+new Date().toLocaleDateString('pt-BR'),
+    titulo:esc(tituloContrato(x)),subtitulo:[esc(x.tipo||''),x.dadosProposta?esc(referenciaProposta(x)):''].filter(Boolean).join(' · '),
+    resumo:[['Contratante',docParte(x.contratante,x.docContratante)],['Contratada',docParte(x.contratada,x.docContratada)],['Objeto',esc(x.dadosProposta?.sistema||x.nome||'')],['Valor',docValor(x)],['Vigência',docVigencia(x)]],
+    abertura:lista.some(clausulaSemNumero)?'':esc(aberturaPadrao(x)),
+    corpo:docClausulasHtml(lista,(t,i)=>esc(substituir(t,x,i))),
+    fecho,local:`${esc(localContrato(x))}, ${new Date().toLocaleDateString('pt-BR')}.`,
+    assinaturas:[{nome:esc(x.contratante),papel:'CONTRATANTE',doc:String(x.docContratante||'').trim()?'CNPJ/CPF nº '+esc(x.docContratante):''},{nome:esc(x.contratada),papel:'CONTRATADA',doc:String(x.docContratada||'').trim()?'CNPJ/CPF nº '+esc(x.docContratada):''}],
+    testemunhas,
+    anexo:anexo.length?`<section class="doc-clausula doc-anexo"><h2>ANEXO I – PROPOSTA COMERCIAL Nº ${esc(x.dadosProposta.numero)}</h2><table class="doc-resumo"><tbody>${anexo.map(([k,v])=>`<tr><th>${esc(k)}</th><td style="white-space:pre-line">${esc(v)}</td></tr>`).join('')}<tr><th>Módulos contratados</th><td style="white-space:pre-line">${esc(x.dadosProposta.tabelaModulos||'')}</td></tr></tbody></table></section>`:'',
+    marca:x.status==='Minuta'?'MINUTA':'',
+    rodape:`Contrato nº ${x.numero||''}`
+  });
+  $('overlayTitulo').textContent='Visualização Executiva do Contrato';
   $('overlay').classList.remove('opacity-0','pointer-events-none');
 }
 
@@ -2849,7 +2943,13 @@ function excluirUsuario(id){
 
 function imprimir(){
   let w=window.open('','_blank');if(!w)return toast('Permita a abertura da janela para imprimir o contrato.');
-  w.document.write(`<html lang="pt-BR"><head><meta charset="UTF-8"><title>Contrato</title><style>@page{size:A4;margin:20mm 17mm}body{font-family:Georgia,serif;font-size:11pt;line-height:1.55;color:#111}h1{text-align:center;font-size:15pt;margin:0 0 6px}h3.report-clause{font-size:11pt;margin:18px 0 8px;break-after:avoid}.report-logo{display:block;max-width:180px;max-height:90px;object-fit:contain;margin:0 auto 18px}.report-sub{margin:0 0 9px 16px;text-align:justify;break-inside:avoid}.report-number{font-weight:bold;margin-right:8px;white-space:nowrap}.report-sub-text{white-space:pre-line}.report-pre{white-space:pre-line;text-align:justify;margin:0 0 9px}.report-anexo{margin-top:40px;break-before:page}.report-item{margin:4px 0 0 18px;text-align:justify;white-space:pre-line}.report-witnesses{display:grid;grid-template-columns:1fr 1fr;gap:45px 50px;margin-top:70px;text-align:center;font-family:Arial,sans-serif;font-size:10pt}.report-witness{border-top:1px solid #444;padding-top:8px;break-inside:avoid}p{text-align:justify} .grid{display:grid;grid-template-columns:1fr 1fr;gap:50px}.border-t{border-top:1px solid #444}.text-center{text-align:center}.text-xs{font-size:10pt}.mt-20{margin-top:75px}.mt-12{margin-top:42px}.pt-3{padding-top:10px}@media print{.report-sub,h3.report-clause{page-break-inside:avoid}img{print-color-adjust:exact}}</style></head><body>${$('preview').innerHTML}</body></html>`);
+  const rod=String(rodapeDocumento||'').replace(/["\\\n]/g,' ');
+  const titulo=esc(rodapeDocumento||'Contrato');
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${titulo}</title><style>
+@page{size:A4;margin:18mm 18mm 20mm;@bottom-left{content:"${rod}";font:8pt Helvetica,Arial,sans-serif;color:#64748b}@bottom-right{content:"Página " counter(page) " de " counter(pages);font:8pt Helvetica,Arial,sans-serif;color:#64748b}}
+html,body{margin:0;padding:0;background:#fff}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+${CSS_DOCUMENTO}
+</style></head><body>${$('preview').innerHTML}</body></html>`);
   w.document.close();let imagens=[...w.document.images];Promise.all(imagens.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;setTimeout(resolve,2500)}))).then(()=>{w.focus();w.print()});
 }
 
