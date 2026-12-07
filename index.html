@@ -1046,6 +1046,13 @@
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Endereço Completo</label>
             <input class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800" id="cadEnd">
           </div>
+          <div class="md:col-span-2 cad-campo-pessoa pt-2 border-t border-slate-200">
+            <h3 class="font-bold text-slate-800">Representante legal</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Quem assina pela empresa. Esses dados preenchem automaticamente a qualificação das partes nos contratos.</p>
+          </div>
+          <div class="cad-campo-pessoa"><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Nome do representante</label><input class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800" id="cadRepresentante"></div>
+          <div class="cad-campo-pessoa"><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">CPF do representante</label><input class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800" id="cadCpfRepresentante" inputmode="numeric" placeholder="000.000.000-00"></div>
+          <div class="md:col-span-2 cad-campo-pessoa"><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Cargo / qualificação do representante</label><input class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-800" id="cadCargoRepresentante" placeholder="Ex.: sócio-administrador, brasileiro, casado, empresário"></div>
         </div>
         <div class="flex items-center justify-end gap-4 pt-4 border-t border-slate-200 acoes-form">
           <button class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-5 py-3 rounded-xl text-sm transition-all border border-slate-200" id="cancelCad">Cancelar</button>
@@ -1795,10 +1802,25 @@ function campoConhecido(k){let chave=k.slice(1,-1).trim().normalize('NFD').repla
 function grupoExtenso(n){let u=['','um','dois','três','quatro','cinco','seis','sete','oito','nove'],d=['','dez','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'],e=['dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'],c=['','cento','duzentos','trezentos','quatrocentos','quinhentos','seiscentos','setecentos','oitocentos','novecentos'];if(n===100)return 'cem';let partes=[];if(n>=100)partes.push(c[Math.floor(n/100)]);n%=100;if(n>=10&&n<20){partes.push(e[n-10]);n=0}else if(n>=20){partes.push(d[Math.floor(n/10)]);n%=10}if(n)partes.push(u[n]);return partes.join(' e ')}
 function inteiroExtenso(n){if(n===0)return 'zero';let partes=[],escalas=[['',''],['mil','mil'],['milhão','milhões'],['bilhão','bilhões'],['trilhão','trilhões']];for(let i=0;n>0&&i<escalas.length;i++,n=Math.floor(n/1000)){let g=n%1000;if(!g)continue;let palavra=i===1&&g===1?'mil':grupoExtenso(g)+(i?' '+(g===1?escalas[i][0]:escalas[i][1]):'');partes.unshift({g,palavra})}return partes.map((p,i)=>i===0?p.palavra:(p.g<100||p.g%100===0?' e ':', ')+p.palavra).join('')}
 function valorEmExtenso(v){if(v==null||String(v).trim()==='')return '';let c=centavos(v);if(!Number.isSafeInteger(c)||c<0||c>99999999999999)return '';let reais=Math.floor(c/100),cent=c%100,partes=[];if(reais)partes.push(inteiroExtenso(reais)+(reais>=1000000&&reais%1000000===0?' de':'')+(reais===1?' real':' reais'));if(cent)partes.push(inteiroExtenso(cent)+(cent===1?' centavo':' centavos'));return partes.join(reais&&cent?' e ':'')||'zero real'}
-function valorVinculado(k,x=null){let id=campoConhecido(k);if(!id)return valorProposta(k,x);let v=x?(id==='valorParcela'?valorParcelaContrato(x):x[id]):$(id)?.value;if(id==='valorExtenso')return valorEmExtenso(x?x.valor:$('valor').value);if(id==='valorParcela'){if(!(x?x.valor:$('valor').value))return '';if(!x)v=$('valorParcela').textContent}if(id==='valor')return moeda(v)||'';if(id==='inicio'||id==='fim')return dataBR(v)||'';return String(v??'')}
+// Variáveis da qualificação das partes que vêm do cadastro base (contratantes/contratados)
+const camposParte={EMAIL:'email',ENDERECO_ELETRONICO:'email',REPRESENTANTE:'representante',NOME_REPRESENTANTE:'representante',CPF_REPRESENTANTE:'cpfRepresentante',CARGO_REPRESENTANTE:'cargoRepresentante',QUALIFICACAO_REPRESENTANTE:'cargoRepresentante',CARGO:'cargoRepresentante'};
+function campoParte(k){const m=chaveCampo(k).match(/^(.+)_(CONTRATANTE|CONTRATADA)$/);return m&&camposParte[m[1]]?{papel:m[2]==='CONTRATANTE'?'contratante':'contratada',campo:camposParte[m[1]]}:null}
+function cadastroDaParte(papel,nome){return (cad[papel==='contratante'?'contratantes':'contratados']||[]).find(c=>c.nome===nome)||null}
+// contrato salvo usa a cópia gravada nele; no editor, usa o cadastro atual
+function dadosParte(papel,x=null){if(x)return x.partes?.[papel]||cadastroDaParte(papel,x[papel]);return cadastroDaParte(papel,$(papel)?.value)}
+function valorParte(k,x=null){const c=campoParte(k);if(!c)return null;const v=dadosParte(c.papel,x)?.[c.campo];return v==null||String(v).trim()===''?null:String(v)}
+function copiaParte(papel){const d=cadastroDaParte(papel,$(papel)?.value);if(!d)return null;const {id,...resto}=d;return resto}
+function valorVinculado(k,x=null){const vp=valorParte(k,x);if(vp!==null)return vp;let id=campoConhecido(k);if(!id)return valorProposta(k,x);let v=x?(id==='valorParcela'?valorParcelaContrato(x):x[id]):$(id)?.value;if(id==='valorExtenso')return valorEmExtenso(x?x.valor:$('valor').value);if(id==='valorParcela'){if(!(x?x.valor:$('valor').value))return '';if(!x)v=$('valorParcela').textContent}if(id==='valor')return moeda(v)||'';if(id==='inicio'||id==='fim')return dataBR(v)||'';return String(v??'')}
 function colorirVariavel(el){let preenchido=!!el.value.trim(),automatico=el.dataset.linked==='true';el.classList.toggle('bg-green-50',automatico&&preenchido);el.classList.toggle('border-green-400',automatico&&preenchido);el.classList.toggle('text-green-900',automatico&&preenchido);el.classList.toggle('bg-red-50',!preenchido);el.classList.toggle('border-red-400',!preenchido);el.classList.toggle('text-red-900',!preenchido);el.classList.toggle('bg-white',preenchido&&!automatico)}
-function atualizarClausulas(){document.querySelectorAll('.variable').forEach(el=>{if(el.dataset.linked==='true')el.value=valorVinculado(el.dataset.k)||'';colorirVariavel(el)})}
-function camposTexto(t,vals={}){return tokens(t||'').map(p=>{if(p.t==='f')return `<span class="whitespace-pre-wrap">${esc(p.v)}</span>`;let auto=valorVinculado(p.v),vinculado=auto!==null,valor=vinculado?String(auto).replace(/\n/g,'  ·  '):vals?.[p.v]||'',classe=valor?(vinculado?'bg-green-50 border-green-400 text-green-900':'bg-white border-blue-300 text-blue-900'):'bg-red-50 border-red-400 text-red-900';return `<input class="border rounded-lg px-2.5 py-1 text-xs font-semibold variable inline-block ${classe} ${campoConhecido(p.v)==='valorExtenso'||['valorMensalExtenso','aceite','assinaturaContratada'].includes(campoProposta(p.v))?'min-w-60':''} ${campoProposta(p.v)==='tabelaModulos'||campoProposta(p.v)==='listaModulos'?'w-full':''}" data-k="${esc(p.v)}" data-linked="${vinculado}" ${vinculado?`readonly title="${campoProposta(p.v)&&!campoConhecido(p.v)?'Preenchido pela proposta comercial':'Preenchido pelos dados do contrato'}"`:''} value="${esc(valor)}" placeholder="${esc(p.v)}">`}).join('')}
+function atualizarClausulas(){document.querySelectorAll('.variable').forEach(el=>{
+  const k=el.dataset.k;
+  if(campoParte(k)){ // dados da parte: passam a vir do cadastro assim que ele tiver a informação
+    const v=valorVinculado(k);
+    if(v!==null){if(el.dataset.linked!=='true')el.dataset.manual=el.value;el.dataset.linked='true';el.readOnly=true;el.title=valorParte(k)!==null?'Preenchido pelo cadastro base':'Preenchido pela proposta comercial';el.value=String(v)}
+    else if(el.dataset.linked==='true'){el.dataset.linked='false';el.readOnly=false;el.removeAttribute('title');el.value=el.dataset.manual||''}
+  }else if(el.dataset.linked==='true')el.value=valorVinculado(k)||'';
+  colorirVariavel(el)})}
+function camposTexto(t,vals={}){return tokens(t||'').map(p=>{if(p.t==='f')return `<span class="whitespace-pre-wrap">${esc(p.v)}</span>`;let auto=valorVinculado(p.v),vinculado=auto!==null,valor=vinculado?String(auto).replace(/\n/g,'  ·  '):vals?.[p.v]||'',classe=valor?(vinculado?'bg-green-50 border-green-400 text-green-900':'bg-white border-blue-300 text-blue-900'):'bg-red-50 border-red-400 text-red-900';return `<input class="border rounded-lg px-2.5 py-1 text-xs font-semibold variable inline-block ${classe} ${campoConhecido(p.v)==='valorExtenso'||['valorMensalExtenso','aceite','assinaturaContratada'].includes(campoProposta(p.v))?'min-w-60':''} ${campoProposta(p.v)==='tabelaModulos'||campoProposta(p.v)==='listaModulos'?'w-full':''}" data-k="${esc(p.v)}" data-linked="${vinculado}" ${vinculado?`readonly title="${valorParte(p.v)!==null?'Preenchido pelo cadastro base':campoProposta(p.v)&&!campoConhecido(p.v)?'Preenchido pela proposta comercial':'Preenchido pelos dados do contrato'}"`:''} value="${esc(valor)}" placeholder="${esc(p.v)}">`}).join('')}
 
 function montarClausulas(lista,vals=[]){
   listaNumeracao=lista;
@@ -2490,6 +2512,7 @@ function objetoContrato(){
     foro:$('foro').value,
     vals:values(),
     signatarios:lerSignatarios(),
+    partes:{contratante:copiaParte('contratante'),contratada:copiaParte('contratada')},
     assinaturaStatus:formaAssinaturaAtual()==='govbr'?($('govSituacao')?.textContent||'Não iniciado'):($('assinaturaStatus')?.textContent||'Não enviado'),
     autentiqueUrl:$('abrirAutentique')?.dataset.url||'',
     clausulas:modelo.map(x=>({...x})),
@@ -2525,6 +2548,7 @@ function editar(id){
   limpar();dadosPropostaEditor=x.dadosProposta||null;
   Object.keys(x).forEach(k=>{if($(k)&&!['clausulas','vals','dadosProposta'].includes(k))$(k).value=x[k]||''});
   $('inicio').value=dataBR(x.inicio);$('fim').value=dataBR(x.fim);$('valor').value=moeda(x.valor);$('parcelas').value=x.parcelas||1;$('tipoPagamento').value=x.tipoPagamento||'';atualizarPagamento();
+  ['contratante','contratada'].forEach(pp=>{const d=cadastroDaParte(pp,x[pp]),q=pp[0].toUpperCase()+pp.slice(1);if(d)[['doc','doc'],['endereco','endereco'],['telefone','telefone']].forEach(([campo,id])=>{if(!$(id+q).value.trim()&&d[campo])$(id+q).value=d[campo]})});
   $('editorTitulo').textContent='Editar Contrato';
   preencher(x);
   montarClausulas(x.clausulas||modelo,x.vals||[]);
@@ -2683,7 +2707,7 @@ function configurarFormularioCadastro(){
 
 function novoCadastro(){
   if(!pode('cadastros','criar'))return toast('Você não possui permissão para criar cadastros.');
-  ['cadId','cadNome','cadDoc','cadTel','cadEnd','cadEmail'].forEach(x=>$(x).value='');
+  ['cadId','cadNome','cadDoc','cadTel','cadEnd','cadEmail','cadRepresentante','cadCpfRepresentante','cadCargoRepresentante'].forEach(x=>$(x).value='');
   configurarFormularioCadastro();
   $('cadFormTitulo').textContent='Novo Registro';
   abrir('cadForm');
@@ -2696,7 +2720,8 @@ function editarCad(id){
   $('cadNome').value=x.nome;
   $('cadDoc').value=x.doc||'';
   $('cadTel').value=x.telefone||'';
-  $('cadEnd').value=x.endereco||'';$('cadEmail').value=x.email||'';configurarFormularioCadastro();
+  $('cadEnd').value=x.endereco||'';$('cadEmail').value=x.email||'';
+  $('cadRepresentante').value=x.representante||'';$('cadCpfRepresentante').value=x.cpfRepresentante||'';$('cadCargoRepresentante').value=x.cargoRepresentante||'';configurarFormularioCadastro();
   $('cadFormTitulo').textContent='Editar Registro';
   abrir('cadForm');
 }
@@ -2706,7 +2731,7 @@ function salvarCad(){
   if(!pode('cadastros',editando?'editar':'criar'))return toast('Você não possui permissão para '+(editando?'editar':'criar')+' cadastros.');
   if(!$('cadNome').value.trim())return toast(cadTipo==='tipos'?'Informe o tipo de serviço.':'Informe o nome ou descrição.');
   if(cadTipo!=='tipos'&&$('cadEmail').value&&!$('cadEmail').checkValidity())return toast('Informe um e-mail válido.');
-  let x={id:$('cadId').value||Date.now().toString(),nome:$('cadNome').value.trim(),doc:cadTipo==='tipos'?'':$('cadDoc').value,telefone:cadTipo==='tipos'?'':$('cadTel').value,endereco:cadTipo==='tipos'?'':$('cadEnd').value,email:cadTipo==='tipos'?'':$('cadEmail').value.trim()},i=cad[cadTipo].findIndex(a=>a.id===x.id);
+  let x={id:$('cadId').value||Date.now().toString(),nome:$('cadNome').value.trim(),doc:cadTipo==='tipos'?'':$('cadDoc').value,telefone:cadTipo==='tipos'?'':$('cadTel').value,endereco:cadTipo==='tipos'?'':$('cadEnd').value,email:cadTipo==='tipos'?'':$('cadEmail').value.trim(),...(cadTipo==='tipos'?{}:{representante:$('cadRepresentante').value.trim(),cpfRepresentante:$('cadCpfRepresentante').value.trim(),cargoRepresentante:$('cadCargoRepresentante').value.trim()})},i=cad[cadTipo].findIndex(a=>a.id===x.id);
   i<0?cad[cadTipo].push(x):cad[cadTipo][i]=x;
   save();
   cadastro(cadTipo);
