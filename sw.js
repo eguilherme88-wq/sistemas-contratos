@@ -5,7 +5,7 @@
  *  - não intercepta Firebase, CDNs nem nenhum outro endereço externo.
  */
 const PREFIXO = 'partner-contratos-';
-const VERSAO = 'v4';
+const VERSAO = 'v5';
 const CACHE = PREFIXO + VERSAO;
 const ESCOPO = self.registration.scope;
 const ARQUIVOS = [
@@ -17,7 +17,8 @@ const ARQUIVOS = [
   './icons/maskable-192.png',
   './icons/maskable-512.png',
   './icons/apple-touch-icon.png',
-  './icons/favicon-32.png'
+  './icons/favicon-32.png',
+  './icons/icon.svg'
 ];
 
 self.addEventListener('install', (e) => {
