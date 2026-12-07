@@ -680,7 +680,7 @@
         
         <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
           <h3 class="font-bold text-slate-800">Logomarca nos contratos e relatórios</h3>
-          <p class="text-xs text-slate-500">Selecione uma imagem PNG, JPG ou WebP. Ela aparecerá no cabeçalho da visualização e do PDF impresso neste navegador.</p>
+          <p class="text-xs text-slate-500">Selecione uma imagem PNG, JPG ou WebP (é reduzida automaticamente). Ela aparece no cabeçalho da visualização e do PDF dos contratos, para todos os usuários.</p>
           <div class="flex flex-wrap items-center gap-4"><input id="logoArquivo" type="file" accept="image/png,image/jpeg,image/webp" class="text-sm max-w-full"><button type="button" id="removerLogo" class="text-xs font-bold text-rose-700 border border-rose-200 rounded-lg px-3 py-2">Remover logomarca</button><img id="logoMiniatura" class="hidden max-h-16 max-w-40 object-contain" alt="Prévia da logomarca"></div>
         </div>
         <div id="modeloClausulas" class="space-y-4"></div>
@@ -1355,6 +1355,7 @@ async function carregarDados(){
   configAutentique=conf.autentique||null;
   try{if(configAutentique?.endpoint){localStorage.setItem('autentiqueEndpoint',configAutentique.endpoint);if(configAutentique.chave)localStorage.setItem('autentiqueChave',configAutentique.chave)}}catch(e){}
   if(Array.isArray(conf.modelo?.itens)&&conf.modelo.itens.length)modelo=conf.modelo.itens;
+  logoRelatorioMemoria=conf.logo?.valor||'';
   try{if(conf.logo?.valor)localStorage.setItem('contratosProLogo',conf.logo.valor);else localStorage.removeItem('contratosProLogo')}catch(e){}
   logoSistemaMemoria=conf.logoSistema?.valor||'';
   try{if(logoSistemaMemoria)localStorage.setItem('partnerLogoSistema',logoSistemaMemoria);else localStorage.removeItem('partnerLogoSistema')}catch(e){}
@@ -1455,7 +1456,7 @@ async function importarDoSupabase(email,senha){
       catch(e){console.error('Arquivo',x.id,e);falhas++}
     }
     const logo=lcfg.find(x=>x.chave==='logo');
-    if(logo?.valor){try{localStorage.setItem('contratosProLogo',logo.valor)}catch(e){}await salvarConfig('logo',logo.valor);atualizarLogo()}
+    if(logo?.valor){logoRelatorioMemoria=logo.valor;try{localStorage.setItem('contratosProLogo',logo.valor)}catch(e){}await salvarConfig('logo',logo.valor);atualizarLogo()}
     await sbx.auth.signOut().catch(()=>{});
     renderModelo();render();if(typeof renderUsuarios==='function'&&pode('usuarios'))renderUsuarios();
     let msg=`Importação concluída: ${cs.length} contrato(s), ${exts.length} contrato(s) externo(s), ${lp.length} parte(s), ${rel.criados} usuário(s).`;
@@ -1704,7 +1705,7 @@ function visualizarModelo(){
     ?`<h3 class="report-clause">${esc(c.titulo)}</h3>${subclausulasDaClausula(c).map(sub=>`<p class="report-pre">${marcar(String(sub.texto||textoSub(sub)))}</p>${(sub.itens||[]).map(item).join('')}`).join('')}`
     :`<h3 class="report-clause">${esc(c.titulo)}</h3>${subclausulasDaClausula(c).map((sub,j)=>`<div class="report-sub"><span class="report-number">${numeroSub(c,i,j)}</span><span class="report-sub-text">${marcar(textoSub(sub))}</span>${(sub.itens||[]).map(item).join('')}</div>`).join('')}`).join('');
   const exemplo={contratante:'[CONTRATANTE]',docContratante:'[DOC_CONTRATANTE]',enderecoContratante:'[ENDERECO_CONTRATANTE]',contratada:'[CONTRATADA]',docContratada:'[DOC_CONTRATADA]',enderecoContratada:'[ENDERECO_CONTRATADA]'};
-  const logo=localStorage.getItem('contratosProLogo')||'';
+  const logo=obterLogoRelatorio();
   $('preview').innerHTML=`
     ${/^data:image\/(png|jpeg|webp);base64,/.test(logo)?`<img class="report-logo" alt="Logomarca" src="${logo}">`:''}
     <h1 class="text-center text-xl font-bold tracking-widest mb-1">MODELO PADRÃO DE CONTRATO</h1>
@@ -2092,7 +2093,7 @@ function criarRedatorPdf(doc){
     const total=doc.getNumberOfPages();
     for(let p=1;p<=total;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120);doc.text(textoPdf(rotulo).slice(0,90),M,290);doc.text(`Página ${p} de ${total}`,210-M,290,{align:'right'});doc.setTextColor(0)}
   };
-  const logoTopo=async()=>{const logo=await logoParaPng(localStorage.getItem('contratosProLogo'));if(logo){const e=Math.min(45/logo.w,22/logo.h),w=logo.w*e,h=logo.h*e;doc.addImage(logo.url,'PNG',105-w/2,st.y,w,h);st.y+=h+6}};
+  const logoTopo=async()=>{const logo=await logoParaPng(obterLogoRelatorio());if(logo){const e=Math.min(45/logo.w,22/logo.h),w=logo.w*e,h=logo.h*e;doc.addImage(logo.url,'PNG',105-w/2,st.y,w,h);st.y+=h+6}};
   return {st,M,LARG,TOPO,FUNDO,altLinha,garantir,paragrafo,assinaturas,rodape,logoTopo};
 }
 function ordinalClausula(n){return ORDINAIS[n-1]||('Nº '+n)}
@@ -2283,7 +2284,7 @@ function visualizarAditivo(id){
   const clausulasExtra=(a.clausulas||[]).map((t,i)=>`<h3 class="report-clause">CLÁUSULA ${ordinalClausula(i+2)} – DISPOSIÇÃO ADICIONAL</h3><div class="report-sub"><span class="report-number">${i+2}.1</span><span class="report-sub-text">${esc(t)}</span></div>`).join('');
   const testemunhas=(a.signatarios||[]).filter(s=>s.papel==='Testemunha'&&String(s.nome||'').trim());
   const assinaturasTestemunhas=testemunhas.length?`<div class="report-witnesses">${testemunhas.map(s=>`<div class="report-witness"><b>${esc(s.nome)}</b><br>TESTEMUNHA</div>`).join('')}</div>`:'';
-  const logo=localStorage.getItem('contratosProLogo')||'';
+  const logo=obterLogoRelatorio();
   $('preview').innerHTML=`
     ${/^data:image\/(png|jpeg|webp);base64,/.test(logo)?`<img class="report-logo" alt="Logomarca" src="${logo}">`:''}
     <h1 class="text-center text-xl font-bold tracking-widest mb-1">ADITIVO CONTRATUAL</h1>
@@ -2456,7 +2457,7 @@ function visualizar(id){
   let testemunhas=(Array.isArray(x.signatarios)?x.signatarios:[]).filter(s=>s.papel==='Testemunha'&&String(s.nome||'').trim());
   let assinaturasTestemunhas=testemunhas.length?`<div class="report-witnesses">${testemunhas.map(s=>`<div class="report-witness"><b>${esc(s.nome)}</b><br>TESTEMUNHA</div>`).join('')}</div>`:'';
   let anexo=anexoProposta(x);
-  let logo=localStorage.getItem('contratosProLogo')||'';
+  let logo=obterLogoRelatorio();
   $('preview').innerHTML=`
     ${/^data:image\/(png|jpeg|webp);base64,/.test(logo)?`<img class="report-logo" alt="Logomarca" src="${logo}">`:''}
     <h1 class="text-center text-xl font-bold tracking-widest mb-1">${esc(tituloContrato(x))}</h1>
@@ -2932,7 +2933,7 @@ async function oferecerImportacao(logoLocal){
     for(const x of contratosExternos.filter(x=>x.arquivoNome)){
       try{const f=await arquivoOpLocal('ler',x.id);if(f)await arquivoOp('guardar',x.id,f)}catch(e){console.error(e);falhas++}
     }
-    if(logoLocal){localStorage.setItem('contratosProLogo',logoLocal);await salvarConfig('logo',logoLocal)}
+    if(logoLocal){logoRelatorioMemoria=logoLocal;await salvarConfig('logo',logoLocal)}
     localStorage.setItem('partnerImportadoSupabase','1');
     renderModelo();
     if(!atual.primeiro)abrir('dashboard');
@@ -3051,9 +3052,19 @@ document.addEventListener('click',e=>{
   let du=e.target.closest('.delete-user');if(du){excluirUsuario(du.dataset.id);return;}
 });
 
-function atualizarLogo(){let url=localStorage.getItem('contratosProLogo')||'';let img=$('logoMiniatura');img.src=url;img.classList.toggle('hidden',!url)}
-$('logoArquivo').addEventListener('change',e=>{let arquivo=e.target.files?.[0];if(!arquivo)return;if(!['image/png','image/jpeg','image/webp'].includes(arquivo.type)||arquivo.size>700*1024){e.target.value='';return toast('Escolha uma imagem PNG, JPG ou WebP de até 700 KB.')}let leitor=new FileReader();leitor.onload=()=>{try{localStorage.setItem('contratosProLogo',leitor.result);salvarConfig('logo',leitor.result);atualizarLogo();toast('Logomarca salva para os relatórios.')}catch(err){toast('Não há espaço neste navegador para salvar a imagem.')}};leitor.readAsDataURL(arquivo)});
-$('removerLogo').addEventListener('click',()=>{localStorage.removeItem('contratosProLogo');salvarConfig('logo',null);$('logoArquivo').value='';atualizarLogo();toast('Logomarca removida.')});
+// Logomarca dos contratos e relatórios: fica no Firestore e na memória; o armazenamento do navegador é só um extra
+var logoRelatorioMemoria=logoRelatorioMemoria||'';
+function obterLogoRelatorio(){if(logoRelatorioMemoria)return logoRelatorioMemoria;try{return localStorage.getItem('contratosProLogo')||''}catch(e){return ''}}
+function atualizarLogo(){let url=obterLogoRelatorio();let img=$('logoMiniatura');img.src=url;img.classList.toggle('hidden',!url)}
+$('logoArquivo').addEventListener('change',async e=>{
+  let arquivo=e.target.files?.[0];if(!arquivo)return;
+  if(!['image/png','image/jpeg','image/webp'].includes(arquivo.type)||arquivo.size>10*1024*1024){e.target.value='';return toast('Escolha uma imagem PNG, JPG ou WebP de até 10 MB.')}
+  let url;try{url=await reduzirLogo(arquivo,900,400)}catch(err){e.target.value='';return toast('Não foi possível ler esta imagem. Tente outro arquivo.')}
+  logoRelatorioMemoria=url;atualizarLogo();
+  try{localStorage.setItem('contratosProLogo',url)}catch(err){try{localStorage.removeItem('contratosProLogo')}catch(_){}}
+  await salvarConfig('logo',url);toast('Logomarca salva para os contratos e relatórios.');
+});
+$('removerLogo').addEventListener('click',()=>{logoRelatorioMemoria='';try{localStorage.removeItem('contratosProLogo')}catch(e){}salvarConfig('logo',null);$('logoArquivo').value='';atualizarLogo();toast('Logomarca removida.')});
 atualizarLogo();
 
 /* ---------- Logomarca do sistema (Configurações) ---------- */
@@ -3069,11 +3080,11 @@ function aplicarLogoSistema(){
 }
 const lerComoDataUrl=f=>new Promise((ok,erro)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>erro(r.error);r.readAsDataURL(f)});
 // Reduz a imagem para o tamanho de exibição (até 600×240 px), mantendo a transparência: fica leve no banco e no navegador
-async function reduzirLogo(arquivo){
+async function reduzirLogo(arquivo,maxW=600,maxH=240){
   const original=await lerComoDataUrl(arquivo);
   if(arquivo.type==='image/svg+xml'&&original.length<=150*1024)return original;
   const img=await new Promise((ok,erro)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>erro(new Error('imagem inválida'));i.src=original});
-  const w0=img.naturalWidth||img.width||600,h0=img.naturalHeight||img.height||240,e=Math.min(1,600/w0,240/h0);
+  const w0=img.naturalWidth||img.width||600,h0=img.naturalHeight||img.height||240,e=Math.min(1,maxW/w0,maxH/h0);
   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*e));c.height=Math.max(1,Math.round(h0*e));
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   let url=c.toDataURL('image/png');
