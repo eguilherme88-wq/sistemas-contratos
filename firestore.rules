@@ -47,7 +47,9 @@ service cloud.firestore {
     }
 
     match /{colecao}/{id} {
-      allow read, write: if temPerfil()
+      allow read: if temPerfil()
+        && colecao in ['contratos', 'contratosExternos', 'partes', 'tiposServico', 'config', 'arquivos'];
+      allow write: if temPerfil()
         && colecao in ['contratos', 'contratosExternos', 'partes', 'tiposServico', 'config', 'arquivos']
         && !(colecao == 'config' && id == 'inicial');
     }
