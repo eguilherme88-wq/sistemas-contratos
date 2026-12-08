@@ -2685,7 +2685,7 @@ function renderCad(){
   const excluirPerm=pode('cadastros','excluir');
   $('cadLista').innerHTML=cad[cadTipo].map(x=>`
     <tr class="hover:bg-slate-50/80 transition-colors">
-      <td class="py-4 px-6 font-bold text-slate-900">${esc(x.nome)}</td>
+      <td class="py-4 px-6 font-bold text-slate-900">${esc(x.nome)}${x.precificacaoId?'<span class="ml-2 align-middle text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full" title="Sincronizado automaticamente com o cliente do Sistema de Precificação">Precificação</span>':''}</td>
       ${cadTipo==='tipos'?'':`<td class="py-4 px-6 font-mono text-xs text-slate-600">${esc(x.doc||'—')}</td>`}
       ${cadTipo==='tipos'?'':`<td class="py-4 px-6 text-slate-600">${esc(x.endereco||'—')}</td>`}
       ${cadTipo==='tipos'?'':`<td class="py-4 px-6 text-slate-600">${esc(x.telefone||'—')}</td>`}
@@ -2732,6 +2732,7 @@ function salvarCad(){
   if(!$('cadNome').value.trim())return toast(cadTipo==='tipos'?'Informe o tipo de serviço.':'Informe o nome ou descrição.');
   if(cadTipo!=='tipos'&&$('cadEmail').value&&!$('cadEmail').checkValidity())return toast('Informe um e-mail válido.');
   let x={id:$('cadId').value||Date.now().toString(),nome:$('cadNome').value.trim(),doc:cadTipo==='tipos'?'':$('cadDoc').value,telefone:cadTipo==='tipos'?'':$('cadTel').value,endereco:cadTipo==='tipos'?'':$('cadEnd').value,email:cadTipo==='tipos'?'':$('cadEmail').value.trim(),...(cadTipo==='tipos'?{}:{representante:$('cadRepresentante').value.trim(),cpfRepresentante:$('cadCpfRepresentante').value.trim(),cargoRepresentante:$('cadCargoRepresentante').value.trim()})},i=cad[cadTipo].findIndex(a=>a.id===x.id);
+  if(i>=0&&cad[cadTipo][i].precificacaoId)x.precificacaoId=cad[cadTipo][i].precificacaoId;
   i<0?cad[cadTipo].push(x):cad[cadTipo][i]=x;
   save();
   cadastro(cadTipo);
@@ -3009,6 +3010,7 @@ async function iniciarSessao(user,opcoes={}){
   if(trialExpirado(u)){await sairDoServidor();return erro('O período de teste deste usuário terminou. Solicite ao administrador a renovação ou liberação do acesso.')}
   $('loginError').style.display='none';
   atual=u;
+  precLerChave().then(precEscutar).catch(e=>console.warn('Integração com a precificação:',e));
   await carregarSenhas();
   $('login').style.display='none';
   $('app').style.display='flex';
@@ -3284,10 +3286,37 @@ function precEscutar(){
   precPararEscuta=precDb.collection('integracaoContratos').doc(precChave).onSnapshot(s=>{
     precCarregando=false;precErro='';
     if(!s.exists){precDados=null;precErro='A integração não foi encontrada no sistema de precificação. Um administrador precisa conectar novamente.';renderPropostas();return}
-    precAplicar(s.data().json);renderPropostas();
+    precAplicar(s.data().json);sincronizarClientesPrec();renderPropostas();
   },e=>{precCarregando=false;precErro=traduzErro(e);renderPropostas()});
 }
 // Primeira conexão (uma única vez): busca ou cria a chave da integração e guarda no banco deste sistema.
+/* Clientes da precificação → Contratantes deste sistema.
+   Roda a cada alteração publicada pela precificação (e ao entrar no sistema). O vínculo fica em
+   precificacaoId; cadastros antigos são vinculados pelo CPF/CNPJ ou, na falta dele, pelo nome.
+   Campos preenchidos na precificação prevalecem; campos vazios lá não apagam o que já existe aqui.
+   Excluir um cliente na precificação não exclui o contratante (pode haver contratos com ele). */
+function sincronizarClientesPrec(){
+  if(!atual||!precDados||!Array.isArray(precDados.clientes)||!Array.isArray(cad.contratantes))return;
+  const t=v=>String(v??'').trim(),so=v=>t(v).replace(/\D/g,'');
+  let mudou=false;
+  precDados.clientes.forEach(c=>{
+    const nome=t(c?.nome);if(!c||!c.id||!nome)return;
+    const dados={nome,doc:t(c.documento),telefone:t(c.telefone),email:t(c.email),endereco:t(c.endereco),
+      representante:t(c.contato),cpfRepresentante:t(c.cpfRepresentante),cargoRepresentante:t(c.cargoRepresentante)};
+    let x=cad.contratantes.find(a=>a.precificacaoId===c.id)
+      ||(so(dados.doc)&&cad.contratantes.find(a=>!a.precificacaoId&&so(a.doc)===so(dados.doc)))
+      ||cad.contratantes.find(a=>!a.precificacaoId&&t(a.nome).toLowerCase()===nome.toLowerCase());
+    if(!x){x={id:'prec-'+c.id,precificacaoId:c.id,nome,doc:'',telefone:'',endereco:'',email:'',representante:'',cpfRepresentante:'',cargoRepresentante:''};cad.contratantes.push(x);mudou=true}
+    const antes=JSON.stringify(x);
+    x.precificacaoId=c.id;
+    Object.entries(dados).forEach(([k,v])=>{if(v)x[k]=v});
+    if(!t(x.endereco)&&t(c.cidade))x.endereco=t(c.cidade);
+    if(JSON.stringify(x)!==antes)mudou=true;
+  });
+  if(!mudou)return;
+  save();
+  if(cadTipo==='contratantes'&&$('cadastros')?.style.display==='block')renderCad();
+}
 async function precConectar(){
   const email=$('propEmail').value.trim(),senha=$('propSenha').value,erro=$('propLoginErro'),b=$('propConectar');
   erro.style.display='none';
