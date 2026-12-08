@@ -1793,7 +1793,7 @@ function visualizarModelo(){
 
 const camposContrato={OBJETO:'objeto',VALOR:'valor',VALOR_TOTAL:'valor',VALOR_POR_EXTENSO:'valorExtenso',VALOR_EXTENSO:'valorExtenso',PAGAMENTO:'pagamento',INICIO:'inicio',FIM:'fim',FORO:'foro',CONTRATANTE:'contratante',CONTRATADA:'contratada',DOC_CONTRATANTE:'docContratante',DOC_CONTRATADA:'docContratada',ENDERECO_CONTRATANTE:'enderecoContratante',ENDERECO_CONTRATADA:'enderecoContratada',TELEFONE_CONTRATANTE:'telefoneContratante',TELEFONE_CONTRATADA:'telefoneContratada',PARCELAS:'parcelas',VALOR_PARCELA:'valorParcela',TIPO_PAGAMENTO:'tipoPagamento',NOME:'nome',NUMERO:'numero'};
 // Campos preenchidos com os dados da proposta comercial (quando o contrato foi gerado a partir de uma proposta)
-const camposProposta={PROPOSTA_NUMERO:'numero',NUMERO_PROPOSTA:'numero',PROPOSTA_DATA:'data',DATA_PROPOSTA:'data',PROPOSTA_ACEITE:'aceite',ACEITE_PROPOSTA:'aceite',ACEITE_DATA:'aceiteData',DATA_ACEITE:'aceiteData',ACEITE_REGISTRO:'aceiteRegistro',ASSINATURA_CONTRATADA:'assinaturaContratada',SISTEMA:'sistema',QTD_MODULOS:'qtdModulos',QUANTIDADE_MODULOS:'qtdModulos',TABELA_MODULOS:'tabelaModulos',MODULOS:'tabelaModulos',LISTA_MODULOS:'listaModulos',VALOR_MENSAL:'valorMensal',MENSALIDADE:'valorMensal',VALOR_MENSAL_EXTENSO:'valorMensalExtenso',VALOR_MENSAL_POR_EXTENSO:'valorMensalExtenso',MEIO_PAGAMENTO:'meioPagamento',CONDICOES_PAGAMENTO:'condicoes',PRAZO_MESES:'prazo',PRAZO:'prazo',EMAIL_CONTRATANTE:'emailContratante',REPRESENTANTE_CONTRATANTE:'representanteContratante',CIDADE_CONTRATANTE:'cidadeContratante',EMAIL_CONTRATADA:'emailContratada',REPRESENTANTE_CONTRATADA:'representanteContratada',CARGO_REPRESENTANTE_CONTRATADA:'cargoContratada',CIDADE_CONTRATADA:'cidadeContratada',OBSERVACAO_PROPOSTA:'observacao'};
+const camposProposta={PROPOSTA_NUMERO:'numero',NUMERO_PROPOSTA:'numero',PROPOSTA_DATA:'data',DATA_PROPOSTA:'data',PROPOSTA_ACEITE:'aceite',ACEITE_PROPOSTA:'aceite',ACEITE_DATA:'aceiteData',DATA_ACEITE:'aceiteData',ACEITE_REGISTRO:'aceiteRegistro',ASSINATURA_CONTRATADA:'assinaturaContratada',SISTEMA:'sistema',QTD_MODULOS:'qtdModulos',QUANTIDADE_MODULOS:'qtdModulos',TABELA_MODULOS:'tabelaModulos',TABELA_SERVICOS:'tabelaServicos',SERVICOS:'tabelaServicos',LISTA_SERVICOS:'listaServicos',QTD_SERVICOS:'qtdServicos',VALOR_SERVICOS:'valorServicosUnico',VALOR_SERVICOS_UNICO:'valorServicosUnico',MODULOS:'tabelaModulos',LISTA_MODULOS:'listaModulos',VALOR_MENSAL:'valorMensal',MENSALIDADE:'valorMensal',VALOR_MENSAL_EXTENSO:'valorMensalExtenso',VALOR_MENSAL_POR_EXTENSO:'valorMensalExtenso',MEIO_PAGAMENTO:'meioPagamento',CONDICOES_PAGAMENTO:'condicoes',PRAZO_MESES:'prazo',PRAZO:'prazo',EMAIL_CONTRATANTE:'emailContratante',REPRESENTANTE_CONTRATANTE:'representanteContratante',CIDADE_CONTRATANTE:'cidadeContratante',EMAIL_CONTRATADA:'emailContratada',REPRESENTANTE_CONTRATADA:'representanteContratada',CARGO_REPRESENTANTE_CONTRATADA:'cargoContratada',CIDADE_CONTRATADA:'cidadeContratada',OBSERVACAO_PROPOSTA:'observacao'};
 var dadosPropostaEditor=null;
 function chaveCampo(k){return String(k).slice(1,-1).trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,'')}
 function campoProposta(k){return camposProposta[chaveCampo(k)]||null}
@@ -2256,7 +2256,7 @@ async function gerarPdfContrato(x){
   if(anexo.length){
     doc.addPage();r.st.y=r.TOPO;
     r.tituloClausula(`ANEXO I – PROPOSTA COMERCIAL Nº ${x.dadosProposta.numero}`);r.st.y+=2;
-    r.resumo([...anexo,['Módulos contratados',x.dadosProposta.tabelaModulos||'']]);
+    r.resumo([...anexo,[x.dadosProposta.tipoProposta==='servico'?'Serviços contratados':x.dadosProposta.tipoProposta==='ambos'?'Módulos e serviços contratados':'Módulos contratados',x.dadosProposta.tabelaModulos||'']]);
   }
   r.rodape(`Contrato nº ${x.numero||''} — ${x.nome||''}`);
   return doc.output('datauristring').split(',')[1];
@@ -2561,12 +2561,12 @@ function editar(id){
 const CAMPO_EM_BRANCO='_______________';
 function substituir(t,x,i){let v=x.vals?.[i]||{};return t.replace(/\[([^\]]+)\]/g,a=>{let r=valorVinculado(a,x)??v[a];return r==null||String(r).trim()===''?CAMPO_EM_BRANCO:r})}
 
-function tituloContrato(x){return x.dadosProposta?'CONTRATO DE LICENCIAMENTO DE USO DE SOFTWARE NA MODALIDADE SaaS':'INSTRUMENTO PARTICULAR DE CONTRATO'}
+function tituloContrato(x){const t=x.dadosProposta?.tipoProposta;return !x.dadosProposta?'INSTRUMENTO PARTICULAR DE CONTRATO':t==='servico'?'CONTRATO DE PRESTAÇÃO DE SERVIÇOS':t==='ambos'?'CONTRATO DE LICENCIAMENTO DE USO DE SOFTWARE NA MODALIDADE SaaS E PRESTAÇÃO DE SERVIÇOS':'CONTRATO DE LICENCIAMENTO DE USO DE SOFTWARE NA MODALIDADE SaaS'}
 function referenciaProposta(x){const d=x.dadosProposta;if(!d)return '';return `Referência: Proposta Comercial nº ${d.numero}, emitida em ${d.data}${d.aceiteData?' e aceita eletronicamente em '+d.aceiteData:''}.`}
 function aberturaPadrao(x){return `Pelo presente instrumento particular, de um lado ${x.contratante} (${x.docContratante||'Documento não informado'}), estabelecida em ${x.enderecoContratante||'Endereço não informado'}, doravante denominada simplesmente CONTRATANTE, e de outro lado ${x.contratada} (${x.docContratada||'Documento não informado'}), estabelecida em ${x.enderecoContratada||'Endereço não informado'}, doravante denominada CONTRATADA, celebram o presente contrato que se regerá pelas cláusulas seguintes:`}
 function localContrato(x){return x.dadosProposta?.cidadeContratada||x.foro||'Comarca Geral'}
 function anexoProposta(x){const d=x.dadosProposta;if(!d)return [];return [
-  ['Sistema',`${d.sistema}`],['Emitida em',d.data],['Módulos',`${d.qtdModulos}, conforme Cláusula Segunda`],['Mensalidade',d.valorMensal],
+  ['Sistema',`${d.sistema}`],['Emitida em',d.data],...(d.tipoProposta==='servico'?[]:[['Módulos',`${d.qtdModulos}, conforme Cláusula Segunda`]]),...(d.qtdServicos?[['Serviços',d.qtdServicos]]:[]),...(d.valorMensal?[['Mensalidade',d.valorMensal]]:[]),...(d.valorServicosUnico?[['Serviços de pagamento único',d.valorServicosUnico]]:[]),
   ...(d.condicoes?[['Condições',d.condicoes]]:[]),['Meio de pagamento',d.meioPagamento||'—'],
   ...(d.aceite?[['Aceite eletrônico da CONTRATANTE',d.aceite+(d.aceiteRegistro?' — registro '+d.aceiteRegistro:'')]]:[]),
   ...(d.assinaturaContratada?[['Assinatura eletrônica da CONTRATADA',d.assinaturaContratada]]:[]),
@@ -3361,7 +3361,12 @@ async function abrirPropostas(){if(!precChave)await precLerChave();precEscutar()
 function brl(v){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v)||0)}
 function numeroProposta(p){return String(p.id||'').slice(0,8).toUpperCase()}
 function statusProposta(p){return p.aceite?'Aceita':(p.status||'Pendente')}
-function sistemaProposta(p){return precDados.sistemas.find(s=>s.id===p.sistemaId)?.nome||'Módulos independentes'}
+function sistemaProposta(p){const sis=precDados.sistemas.find(s=>s.id===p.sistemaId)?.nome||'Módulos independentes';return p.tipo==='servico'?'Serviços':p.tipo==='ambos'?sis+' + serviços':sis}
+// Serviços da proposta (cadastro de serviços da precificação): os mensais já estão na mensalidade; os de pagamento único ficam à parte
+function servicosPrec(p){return Array.isArray(p.servicos)?p.servicos:[]}
+function unicoPrec(p){return servicosPrec(p).filter(s=>s.cobranca!=='mensal').reduce((a,s)=>a+(Number(s.total)||0),0)}
+function recorrentePrec(p){return (p.modulosIds||[]).length>0||servicosPrec(p).some(s=>s.cobranca==='mensal'&&Number(s.total)>0)}
+function linhaServicoPrec(x,i){const q=Number(x.qtd)||0;return `${String(i+1).padStart(2,'0')}. ${x.nome} — ${q.toLocaleString('pt-BR')}${x.unidade?' '+x.unidade:''} × ${brl(x.valor)}: ${brl(x.total)}${x.cobranca==='mensal'?'/mês':' (pagamento único)'}`}
 function clienteProposta(p){return precDados.clientes.find(c=>c.id===p.clienteId)||{nome:p.cliente||''}}
 function modulosProposta(p){
   return (p.modulosIds||[]).map(id=>{const m=precDados.modulos.find(x=>x.id===id);if(!m)return null;const v=(p.valores&&p.valores[id]!=null)?Number(p.valores[id]):Number(m.anual)||0;return {nome:m.nome||'',valor:v,gratuito:!!m.gratuito&&v===0}}).filter(Boolean);
@@ -3379,17 +3384,23 @@ function dadosPropostaParaContrato(p,forma){
   const c=condicoesPropostaPrec(p),cli=clienteProposta(p),emp=precDados.empresa||{},sistema=sistemaProposta(p);
   const mods=(p.modulosIds||[]).map(id=>{const m=precDados.modulos.find(x=>x.id===id);if(!m)return null;const v=(p.valores&&p.valores[id]!=null)?Number(p.valores[id]):Number(m.anual)||0;return {nome:m.nome||'',area:precDados.categorias.find(k=>k.id===m.categoriaId)?.nome||'',valor:v,gratuito:!!m.gratuito&&v===0}}).filter(Boolean);
   const h=p.hospedagem,somaMods=mods.reduce((a,m)=>a+m.valor,0);
+  const servs=servicosPrec(p),unico=unicoPrec(p),rec=recorrentePrec(p);
+  const servMens=servs.filter(x=>x.cobranca==='mensal').reduce((a,x)=>a+(Number(x.total)||0),0);
   const linhas=mods.map((m,i)=>`${String(i+1).padStart(2,'0')}. ${m.nome}${m.area?' — '+m.area:''}: ${m.gratuito?'Gratuito':brl(m.valor)+'/mês'}`);
   if(h&&h.adicionais)linhas.push(`+ Adicional de hospedagem (${h.adicionais} sistema(s) × ${brl(h.valorAdicional)}): ${brl(h.valor)}/mês`);
-  const totalBruto=Number(p.mensal)||somaMods+(h?.valor||0);
-  linhas.push(`Total (${mods.length} módulos): ${brl(totalBruto)}/mês`);
+  const totalBruto=Number(p.mensal)||somaMods+(h?.valor||0)+servMens;
+  if(mods.length)linhas.push(`Total (${mods.length} módulos): ${brl(totalBruto-servMens)}/mês`);
+  const linhasServ=servs.map(linhaServicoPrec);
+  if(servMens&&mods.length)linhas.push(`Serviços mensais: ${brl(servMens)}/mês`,`Mensalidade total: ${brl(totalBruto)}/mês`);
   if(c.descontoVolume)linhas.push(`Mensalidade com desconto por volume (10%): ${brl(c.parcela)}/mês`);
-  const mensal=c.parcela||totalBruto,prazo=Number(p.prazoMeses)||12,asn=p.assinaturaContratada;
-  const condicoes=forma==='avista'?`Pagamento à vista de ${brl(c.avistaValor)}, com 10% de desconto`:(c.m12?`12 parcelas mensais de ${brl(c.parcela)}`:`Mensalidade de ${brl(c.parcela)}`);
+  const mensal=rec?(c.parcela||totalBruto):0,prazo=Number(p.prazoMeses)||12,asn=p.assinaturaContratada;
+  let condicoes=!rec?`Pagamento único de ${brl(unico)}`:forma==='avista'?`Pagamento à vista de ${brl(c.avistaValor)}, com 10% de desconto`:(c.m12?`12 parcelas mensais de ${brl(c.parcela)}`:`Mensalidade de ${brl(c.parcela)}`);
+  if(rec&&unico)condicoes+=`; serviços de pagamento único de ${brl(unico)}, cobrados à parte`;
   return {
     numero:numeroProposta(p),data:dataBR(p.data),sistema,qtdModulos:`${extensoNumero(mods.length)}`,
-    tabelaModulos:linhas.join('\n'),listaModulos:mods.map(m=>m.nome).join('; '),
-    valorMensal:brl(mensal),valorMensalExtenso:valorEmExtenso(mensal.toFixed(2)),meioPagamento:p.meioPagamento||'',condicoes,
+    tabelaModulos:[...linhas,...(linhasServ.length?[(mods.length?'Serviços:':''),...linhasServ]:[])].filter(Boolean).join('\n'),listaModulos:mods.map(m=>m.nome).join('; '),
+    tipoProposta:p.tipo||'sistema',qtdServicos:servs.length?extensoNumero(servs.length):'',tabelaServicos:linhasServ.join('\n'),listaServicos:servs.map(x=>x.nome).join('; '),valorServicosUnico:unico?brl(unico):'',
+    valorMensal:rec?brl(mensal):'',valorMensalExtenso:rec?valorEmExtenso(mensal.toFixed(2)):'',meioPagamento:p.meioPagamento||'',condicoes,
     prazo:`${prazo} (${inteiroExtenso(prazo)}) meses`,
     aceite:p.aceite?`${dataHoraBRProp(p.aceite.dataHora)}, por ${p.aceite.nome}${p.aceite.email?' ('+p.aceite.email+')':''}`:'',
     aceiteData:p.aceite?new Date(p.aceite.dataHora).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'',aceiteRegistro:p.aceite?(p.linkToken||''):'',
@@ -3435,7 +3446,7 @@ function renderPropostas(){
   const podeCriar=pode('contratos','criar');
   lista.innerHTML=filtradas.map(p=>{
     const st=statusProposta(p),c=condicoesPropostaPrec(p),ct=contratoDaProposta(p);
-    const cond=`<span class="whitespace-nowrap font-semibold text-slate-800">${c.parcelado?(c.m12?`12 × ${brl(c.parcela)}`:`${brl(c.parcela)}/mês`):`À vista ${brl(c.avistaValor)}`}</span>${c.ambas?`<br><small class="text-slate-500 whitespace-nowrap">ou à vista ${brl(c.avistaValor)}</small>`:''}`;
+    const cond=!recorrentePrec(p)?`<span class="whitespace-nowrap font-semibold text-slate-800">${brl(unicoPrec(p))}</span><br><small class="text-slate-500 whitespace-nowrap">pagamento único</small>`:`<span class="whitespace-nowrap font-semibold text-slate-800">${c.parcelado?(c.m12?`12 × ${brl(c.parcela)}`:`${brl(c.parcela)}/mês`):`À vista ${brl(c.avistaValor)}`}</span>${c.ambas?`<br><small class="text-slate-500 whitespace-nowrap">ou à vista ${brl(c.avistaValor)}</small>`:''}${unicoPrec(p)?`<br><small class="text-slate-500 whitespace-nowrap">+ ${brl(unicoPrec(p))} em serviços</small>`:''}`;
     const aceite=p.aceite?`<div class="text-xs text-emerald-700 mt-0.5" title="Aceita online por ${esc(p.aceite.nome)} (${esc(p.aceite.email)})">✔ Aceite online · ${esc(new Date(p.aceite.dataHora).toLocaleDateString('pt-BR'))}</div>`:'';
     const btn='inline-flex items-center justify-center whitespace-nowrap font-semibold px-3 py-1.5 rounded-lg text-xs';
     const acaoContrato=ct?`<button type="button" class="prop-abrir-contrato ${btn} bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200" data-id="${esc(ct.id)}" title="Abrir o contrato gerado">📄 ${esc(ct.numero||'Contrato')}</button>`
@@ -3445,7 +3456,7 @@ function renderPropostas(){
     return `<tr class="hover:bg-slate-50/60 align-top">
       <td class="py-3 px-4 whitespace-nowrap"><b class="font-mono text-slate-800">${esc(numeroProposta(p))}</b><div class="text-xs text-slate-500 mt-0.5">${esc(dataBR(p.data))}</div></td>
       <td class="py-3 px-4 min-w-[200px]"><b class="text-slate-900 leading-snug">${esc(p.cliente)}</b>${p.contato?`<div class="text-xs text-slate-500 mt-0.5">${esc(p.contato)}</div>`:''}${aceite}</td>
-      <td class="py-3 px-4">${esc(sistemaProposta(p))}<div class="text-xs text-slate-500 mt-0.5">${(p.modulosIds||[]).length} módulo(s)</div></td>
+      <td class="py-3 px-4">${esc(sistemaProposta(p))}<div class="text-xs text-slate-500 mt-0.5">${[(p.modulosIds||[]).length?(p.modulosIds||[]).length+' módulo(s)':'',servicosPrec(p).length?servicosPrec(p).length+' serviço(s)':''].filter(Boolean).join(' · ')||'0 módulo(s)'}</div></td>
       <td class="py-3 px-4">${cond}</td>
       <td class="py-3 px-4"><span class="inline-block whitespace-nowrap text-xs font-bold border px-2.5 py-1 rounded-full ${selo}">${esc(st)}</span></td>
       <td class="py-3 px-4"><div class="flex justify-end gap-2"><button type="button" class="prop-ver ${btn} bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200" data-id="${esc(p.id)}">Detalhes</button>${acaoContrato}</div></td>
@@ -3458,8 +3469,10 @@ function verProposta(id){
   const c=condicoesPropostaPrec(p),cli=clienteProposta(p),mods=modulosProposta(p),h=p.hospedagem,ct=contratoDaProposta(p),link=linkPublicoProposta(p),podeCriar=pode('contratos','criar');
   const linhasMods=mods.map((m,i)=>`<tr><td class="py-2 pr-3 text-slate-500">${i+1}</td><td class="py-2 pr-3">${esc(m.nome)}</td><td class="py-2 text-right whitespace-nowrap">${m.gratuito?'Gratuito':brl(m.valor)+'/mês'}</td></tr>`).join('')
     +(h&&h.adicionais?`<tr><td></td><td class="py-2 pr-3">Adicional de hospedagem (${h.adicionais} sistema(s) × ${brl(h.valorAdicional)})</td><td class="py-2 text-right whitespace-nowrap">${brl(h.valor)}/mês</td></tr>`:'');
+  const servs=servicosPrec(p),rec=recorrentePrec(p),unico=unicoPrec(p);
+  const linhasServ=servs.map((x,i)=>`<tr><td class="py-2 pr-3 text-slate-500">${i+1}</td><td class="py-2 pr-3">${esc(x.nome)} <span class="text-xs text-slate-500">(${x.cobranca==='mensal'?'mensal':'pagamento único'} · ${esc((Number(x.qtd)||0).toLocaleString('pt-BR')+(x.unidade?' '+x.unidade:''))} × ${brl(x.valor)})</span></td><td class="py-2 text-right whitespace-nowrap">${brl(x.total)}${x.cobranca==='mensal'?'/mês':''}</td></tr>`).join('');
   const botoesGerar=ct?`<button type="button" class="prop-abrir-contrato bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-xl" data-id="${esc(ct.id)}">Abrir contrato ${esc(ct.numero||'')}</button>`
-    :!podeCriar?'':statusProposta(p)!=='Aceita'?`<span class="inline-flex items-center gap-2 bg-amber-50 text-amber-800 border border-amber-200 font-semibold px-4 py-3 rounded-xl text-sm">⏳ O contrato fica disponível depois que a proposta for aceita.</span><button type="button" disabled class="bg-slate-100 text-slate-400 border border-slate-200 font-bold px-5 py-3 rounded-xl cursor-not-allowed">Gerar contrato</button>`:(c.ambas
+    :!podeCriar?'':statusProposta(p)!=='Aceita'?`<span class="inline-flex items-center gap-2 bg-amber-50 text-amber-800 border border-amber-200 font-semibold px-4 py-3 rounded-xl text-sm">⏳ O contrato fica disponível depois que a proposta for aceita.</span><button type="button" disabled class="bg-slate-100 text-slate-400 border border-slate-200 font-bold px-5 py-3 rounded-xl cursor-not-allowed">Gerar contrato</button>`:(c.ambas&&rec
       ?`<button type="button" class="prop-gerar bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-3 rounded-xl" data-id="${esc(p.id)}" data-forma="parcelado">Gerar contrato — 12 parcelas</button><button type="button" class="prop-gerar bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-3 rounded-xl" data-id="${esc(p.id)}" data-forma="avista">Gerar contrato — à vista</button>`
       :`<button type="button" class="prop-gerar bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-3 rounded-xl" data-id="${esc(p.id)}">Gerar contrato</button>`);
   $('propModalCorpo').innerHTML=`
@@ -3471,14 +3484,16 @@ function verProposta(id){
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1"><b class="block text-slate-900 mb-1">Cliente</b><div>${esc(cli.nome||p.cliente)}</div>${cli.documento?`<div>CPF/CNPJ: ${esc(cli.documento)}</div>`:''}${p.contato||cli.contato?`<div>Contato: ${esc(p.contato||cli.contato)}</div>`:''}${cli.telefone?`<div>Telefone: ${esc(cli.telefone)}</div>`:''}${cli.email?`<div>E-mail: ${esc(cli.email)}</div>`:''}${cli.cidade?`<div>Cidade: ${esc(cli.cidade)}</div>`:''}</div>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1"><b class="block text-slate-900 mb-1">Condições</b>
-        ${c.m12?`<div>Valor de 12 meses: <b>${brl(c.bruto||c.subtotal)}</b></div>`:''}
+        ${rec?`${c.m12?`<div>Valor de 12 meses: <b>${brl(c.bruto||c.subtotal)}</b></div>`:''}
         ${c.descontoVolume?`<div>Desconto por volume (10%): −${brl(c.descontoVolume)}</div><div>Valor do contrato: <b>${brl(c.subtotal)}</b></div>`:''}
         ${c.parcelado?`<div>${c.ambas?'Opção 1: ':''}${c.m12?`12 parcelas de <b>${brl(c.parcela)}</b>`:`Mensalidade de <b>${brl(c.parcela)}</b>`}</div>`:''}
-        ${c.avista?`<div>${c.ambas?'Opção 2: ':''}À vista por <b>${brl(c.avistaValor)}</b> (10% de desconto)</div>`:''}
+        ${c.avista?`<div>${c.ambas?'Opção 2: ':''}À vista por <b>${brl(c.avistaValor)}</b> (10% de desconto)</div>`:''}`:''}
+        ${unico?`<div>${rec?'Serviços de pagamento único':'Valor (pagamento único)'}: <b>${brl(unico)}</b></div>`:''}
         <div>Meio de pagamento: ${esc(p.meioPagamento||'—')}</div>${p.condicao?`<div>Observação: ${esc(p.condicao)}</div>`:''}
       </div>
     </div>
-    <div><b class="block text-slate-900 mb-2 text-sm">Módulos (${mods.length})</b><div class="border border-slate-200 rounded-xl px-4 max-h-72 overflow-auto"><table class="w-full text-sm">${linhasMods||'<tr><td class="py-3 text-slate-500">Nenhum módulo encontrado.</td></tr>'}</table></div></div>
+    ${p.tipo==='servico'?'':`<div><b class="block text-slate-900 mb-2 text-sm">Módulos (${mods.length})</b><div class="border border-slate-200 rounded-xl px-4 max-h-72 overflow-auto"><table class="w-full text-sm">${linhasMods||'<tr><td class="py-3 text-slate-500">Nenhum módulo encontrado.</td></tr>'}</table></div></div>`}
+    ${servs.length?`<div><b class="block text-slate-900 mb-2 text-sm">Serviços (${servs.length})</b><div class="border border-slate-200 rounded-xl px-4 max-h-72 overflow-auto"><table class="w-full text-sm">${linhasServ}</table></div></div>`:''}
     <div class="flex flex-wrap justify-end gap-3 pt-2 border-t border-slate-200">${link?`<a href="${esc(link)}" target="_blank" rel="noopener" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold px-5 py-3 rounded-xl">🔗 Abrir proposta online</a>`:''}${botoesGerar}</div>`;
   $('propModal').style.display='block';
 }
@@ -3513,17 +3528,19 @@ function gerarContratoDaProposta(id,forma){
   novo();
   propostaEmEdicao={id:p.id,numero:num};
   dadosPropostaEditor=dadosPropostaParaContrato(p,forma);
-  const tipo=cad.tipos.find(t=>/licen|saas|software|sistema/i.test(t.nome))||cad.tipos.find(t=>/servi/i.test(t.nome));
+  const tipo=p.tipo==='servico'?(cad.tipos.find(t=>/servi/i.test(t.nome))||cad.tipos.find(t=>/licen|saas|software|sistema/i.test(t.nome))):(cad.tipos.find(t=>/licen|saas|software|sistema/i.test(t.nome))||cad.tipos.find(t=>/servi/i.test(t.nome)));
   preencher({contratante:rc?.parte.nome||'',contratada:rd?.parte.nome||'',tipo:tipo?.nome||''});
   if(rc)carregarParte('contratante');
   if(rd)carregarParte('contratada');
 
-  $('nome').value=`Licenciamento SaaS — ${sistema} — ${p.cliente}`;
+  $('nome').value=p.tipo==='servico'?`Prestação de serviços — ${p.cliente}`:`Licenciamento SaaS${p.tipo==='ambos'?' e serviços':''} — ${sistema.replace(/ \+ serviços$/,'')} — ${p.cliente}`;
   const inicio=hojeISO();
   $('inicio').value=dataBR(inicio);$('fim').value=dataBR(somarMeses(inicio,Number(p.prazoMeses)||12));
   const centParcela=Math.round(c.parcela*100);
-  if(forma==='avista'){$('valor').value=moeda(c.avistaValor.toFixed(2));$('parcelas').value='1'}
-  else{$('valor').value=moeda((centParcela*12/100).toFixed(2));$('parcelas').value='12'}
+  const centUnico=Math.round(unicoPrec(p)*100);
+  if(!recorrentePrec(p)){$('valor').value=moeda((centUnico/100).toFixed(2));$('parcelas').value='1'}
+  else if(forma==='avista'){$('valor').value=moeda(((Math.round(c.avistaValor*100)+centUnico)/100).toFixed(2));$('parcelas').value='1'}
+  else{$('valor').value=moeda(((centParcela*12+centUnico)/100).toFixed(2));$('parcelas').value='12'}
   const meio=String(p.meioPagamento||''),opcoes=[...$('tipoPagamento').options].map(o=>o.value);
   $('tipoPagamento').value=opcoes.find(o=>o&&o.toLowerCase()===meio.toLowerCase())||opcoes.find(o=>o&&meio&&meio.toLowerCase().includes(o.toLowerCase()))||(meio?'Outro':'');
   const listaMods=mods.map(m=>m.nome).join('; ');
