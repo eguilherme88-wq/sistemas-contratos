@@ -669,7 +669,7 @@
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div>
           <span class="text-xs font-extrabold text-blue-600 tracking-wider uppercase">Configuração Jurídica</span>
-          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Modelo Padrão de Cláusulas</h1>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight" id="modeloTitulo">Modelo Padrão de Cláusulas</h1>
           <p class="text-sm text-slate-500 mt-0.5">Defina a estrutura padrão dos contratos. Textos entre colchetes tornam-se variáveis editáveis.</p>
         </div>
         <div class="flex flex-wrap gap-3 acoes-form">
@@ -679,6 +679,13 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-6">
+        <div class="border border-indigo-200 bg-indigo-50/60 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2" for="modeloEmpresaSel">Empresa deste modelo</label>
+            <select id="modeloEmpresaSel" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold"></select>
+          </div>
+          <p id="modeloEmpresaInfo" class="text-xs text-slate-600"></p>
+        </div>
         <div class="bg-blue-50/70 border border-blue-200/80 text-blue-800 p-4 rounded-xl text-xs flex items-start gap-3">
           <svg class="w-5 h-5 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           <div>
@@ -1730,6 +1737,7 @@ function abrir(id){
   if(id==='propostas')abrirPropostas();
   if(id==='configuracoes')aplicarLogoSistema();
   if(id==='modelosEmpresa')mostrarListaModelosEmpresa();
+  if(id==='modelo')opcoesEmpresaModelo();
 }
 
 function tokens(text){let a=[],r=/\[([^\]]+)\]/g,m,last=0;while((m=r.exec(text))){a.push({t:'f',v:text.slice(last,m.index)});a.push({t:'v',v:m[0]});last=r.lastIndex}a.push({t:'f',v:text.slice(last)});return a}
@@ -1770,11 +1778,38 @@ function clausulaEditorHtml(x={titulo:'CLÁUSULA NOVA',texto:''}){return `
     </div>`}
 function renderEditorClausulas(raiz,lista){raiz.innerHTML=(lista||[]).map(clausulaEditorHtml).join('');renumerarModelo(raiz)}
 function editorClausulasValido(raiz){return ![...raiz.querySelectorAll('.model-clause')].some(cl=>!cl.querySelector('.model-sub'))}
-function renderModelo(){renderEditorClausulas($('modeloClausulas'),modelo)}
+let empresaModeloTela=''; // '' = Modelo Padrão (todas as empresas); senão, id do contratante
+function opcoesEmpresaModelo(){
+  const sel=$('modeloEmpresaSel');if(!sel)return;
+  const lista=[...(cad.contratantes||[])].sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
+  if(empresaModeloTela&&!lista.some(c=>String(c.id)===empresaModeloTela))empresaModeloTela='';
+  sel.innerHTML='<option value="">Todas as empresas — Modelo Padrão</option>'+lista.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}${modelosEmpresa[String(c.id)]?' ★ modelo próprio':''}</option>`).join('');
+  sel.value=empresaModeloTela;
+}
+function renderModelo(){
+  opcoesEmpresaModelo();
+  const m=empresaModeloTela?modelosEmpresa[empresaModeloTela]:null;
+  const nome=empresaModeloTela?(cad.contratantes||[]).find(c=>String(c.id)===empresaModeloTela)?.nome||'':'';
+  renderEditorClausulas($('modeloClausulas'),m?m.itens:modelo);
+  if($('modeloTitulo'))$('modeloTitulo').textContent=empresaModeloTela?'Modelo de Cláusulas — '+nome:'Modelo Padrão de Cláusulas';
+  if($('salvarModelo'))$('salvarModelo').textContent=empresaModeloTela?'Salvar Modelo da Empresa':'Salvar Alterações no Modelo';
+  if($('modeloEmpresaInfo'))$('modeloEmpresaInfo').textContent=!empresaModeloTela?'Vale para todas as empresas que não têm modelo próprio.':m?'Esta empresa já tem modelo próprio. Ao salvar, ele é atualizado.':'Esta empresa ainda usa o Modelo Padrão. O texto abaixo é uma cópia dele; ao salvar, vira o modelo próprio da empresa.';
+}
+function modeloTelaAlterado(){
+  const base=empresaModeloTela?(modelosEmpresa[empresaModeloTela]?.itens||modelo):modelo;
+  return JSON.stringify(lerModeloDaTela($('modeloClausulas')))!==JSON.stringify(lerModeloDaTelaDe(base));
+}
 function salvarModelo(){
   if(!pode('modelo','editar'))return toast('Você não possui permissão para editar o modelo.');
   if(!editorClausulasValido($('modeloClausulas')))return toast('Cada cláusula precisa ter pelo menos uma subcláusula.');
-  modelo=lerModeloDaTela($('modeloClausulas'));
+  const itens=lerModeloDaTela($('modeloClausulas'));
+  if(!itens.length)return toast('O modelo precisa ter pelo menos uma cláusula.');
+  if(empresaModeloTela){
+    const id=empresaModeloTela,nome=(cad.contratantes||[]).find(c=>String(c.id)===id)?.nome||'';
+    modelosEmpresa[id]={...(modelosEmpresa[id]||{origem:'Cadastro manual'}),contratanteId:id,empresa:nome,itens,atualizadoEm:Date.now(),atualizadoPor:atual?.nome||''};
+    save();renderModelo();toast(`Modelo da empresa ${nome} salvo com sucesso.`);return;
+  }
+  modelo=itens;
   save();toast('Modelo padrão atualizado com sucesso.');
 }
 /* ---------- Layout profissional dos documentos (visualização e impressão) ---------- */
@@ -3200,7 +3235,7 @@ document.addEventListener('click',e=>{
     $('modeloClausulas').insertAdjacentHTML('beforeend',clausulaEditorHtml());renumerarModelo();return;
   }
   btn=e.target.closest('#salvarModelo');if(btn){salvarModelo();return;}
-  btn=e.target.closest('#visualizarModelo');if(btn){visualizarModelo();return;}
+  btn=e.target.closest('#visualizarModelo');if(btn){const nome=empresaModeloTela?(cad.contratantes||[]).find(c=>String(c.id)===empresaModeloTela)?.nome:'';visualizarModelo(undefined,nome?'Modelo da empresa '+nome:'Modelo padrão');return;}
   btn=e.target.closest('#salvarContrato');if(btn){salvarContrato();return;}
   btn=e.target.closest('#addSignatario');if(btn){let usados=[...document.querySelectorAll('#signatarios .sig-papel')].map(el=>el.value);let papel=['Contratante','Contratada'].find(p=>!usados.includes(p))||'Outro';$('signatarios').insertAdjacentHTML('beforeend',signatarioLinha({papel}));return;}
   btn=e.target.closest('#enviarAutentique');if(btn){enviarAutentique();return;}
@@ -3787,6 +3822,10 @@ function excluirModeloEmpresa(id){
   delete modelosEmpresa[id];save();renderModelosEmpresa();toast('Modelo da empresa excluído.');
 }
 $('meBusca').addEventListener('input',renderModelosEmpresa);
+$('modeloEmpresaSel').addEventListener('change',e=>{
+  if(modeloTelaAlterado()&&!confirm('Há alterações não salvas neste modelo. Deseja descartá-las e trocar de empresa?')){e.target.value=empresaModeloTela;return}
+  empresaModeloTela=e.target.value;renderModelo();
+});
 $('status').addEventListener('change',()=>{if($('status').value!=='Minuta'&&editandoTextoClausulas)fecharEdicaoTexto(true);atualizarControlesClausulas()});
 document.addEventListener('input',e=>{if(e.target.matches('.editor-clausulas .mtitulo'))renumerarModelo(e.target.closest('.editor-clausulas'))});
 document.addEventListener('click',e=>{
