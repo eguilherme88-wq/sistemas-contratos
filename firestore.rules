@@ -42,6 +42,26 @@ service cloud.firestore {
       }
     }
 
+    // Análise da minuta pelo cliente (minuta.html?r=<token>): leitura pública só com o token, enquanto não expirar.
+    // O cliente só pode responder uma vez por versão: muda o status para "aprovada" ou "duvidas" e grava as observações.
+    match /revisoesMinuta/{token} {
+      allow get: if temPerfil() || resource.data.expiraEm > request.time;
+      allow list, create, delete: if temPerfil();
+      allow update: if temPerfil() || (
+        resource.data.status == 'aguardando'
+        && resource.data.expiraEm > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'comentarios', 'comentarioGeral', 'respondidoPor', 'respondidoEm'])
+        && request.resource.data.status in ['aprovada', 'duvidas']
+        && request.resource.data.comentarios is map
+        && request.resource.data.comentarios.size() <= 300
+        && request.resource.data.comentarioGeral is string
+        && request.resource.data.comentarioGeral.size() <= 4000
+        && request.resource.data.respondidoPor is string
+        && request.resource.data.respondidoPor.size() >= 2
+        && request.resource.data.respondidoPor.size() <= 120
+        && request.resource.data.respondidoEm == request.time);
+    }
+
     match /arquivos/{id}/partes/{parte} {
       allow read, write: if temPerfil();
     }

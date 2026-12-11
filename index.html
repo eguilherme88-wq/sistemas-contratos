@@ -861,6 +861,30 @@
           </div>
         </div>
 
+        <div id="painelRevisao" class="hidden border-t border-slate-200 pt-7 space-y-5">
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Análise da Minuta pelo Cliente</h3>
+              <p class="text-xs text-slate-500 mt-1">Envie um link por e-mail ou WhatsApp. O cliente lê a minuta num portal, registra observações ou dúvidas em cada cláusula e aprova a minuta ou a devolve com as dúvidas. A cada devolução, ajuste o texto, responda e envie uma nova versão pelo mesmo link.</p>
+            </div>
+            <span id="revStatus" class="shrink-0 text-xs font-bold rounded-full px-3 py-1 border bg-slate-100 text-slate-600 border-slate-200">Não enviada</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2" for="revNome">Nome de quem vai analisar</label><input id="revNome" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm"></div>
+            <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2" for="revEmail">E-mail</label><input id="revEmail" type="email" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm"></div>
+            <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2" for="revFone">WhatsApp</label><input id="revFone" inputmode="tel" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm" placeholder="(48) 99999-9999"></div>
+          </div>
+          <div id="revInfo" class="text-xs text-slate-600"></div>
+          <div id="revDuvidas" class="hidden space-y-3"></div>
+          <div class="flex flex-wrap justify-end gap-3">
+            <button type="button" id="revAtualizar" class="hidden bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm">↻ Atualizar status</button>
+            <button type="button" id="revCopiar" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm">🔗 Copiar link</button>
+            <button type="button" id="revGmail" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm">Gmail</button>
+            <button type="button" id="revEmailBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm">✉ Enviar por e-mail</button>
+            <button type="button" id="revWhatsapp" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm">WhatsApp</button>
+          </div>
+        </div>
+
         <div class="border-t border-slate-200 pt-7 space-y-5">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3"><div><h3 class="text-lg font-bold text-slate-900">Assinatura Eletrônica</h3><p class="text-xs text-slate-500 mt-1" id="assinaturaAjuda">Os dados de contratante e contratada são preenchidos automaticamente a partir dos cadastros. Ao enviar, o contrato é salvo, convertido em PDF e enviado ao Autentique, que dispara o convite de assinatura por e-mail a cada signatário.</p></div><button type="button" id="addSignatario" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold px-4 py-2.5 rounded-xl text-xs">＋ Adicionar signatário</button></div>
           <div class="flex flex-wrap items-center gap-3" role="radiogroup" aria-label="Forma de assinatura">
@@ -1491,7 +1515,7 @@ async function criarUsuarioAuth(email,senha,nome){
   try{return await criarContaFirebase(email,senha)}
   catch(e){toast('Não foi possível criar o usuário: '+traduzErro(e));return null}
 }
-function sairDoServidor(){precSair();return fauth.signOut().catch(()=>{})}
+function sairDoServidor(){precSair();pararRevisoes();return fauth.signOut().catch(()=>{})}
 
 // ---------- Importação única dos dados do Supabase ----------
 function carregarScript(src){return new Promise((ok,falha)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>falha(new Error('não foi possível carregar '+src));document.head.appendChild(s)})}
@@ -1978,6 +2002,7 @@ function novo(){
   preencher();
   montarClausulasContrato();
   montarSignatarios(); atualizarPainelAssinatura();
+  renderPainelRevisao(null,true);
   $('editorTitulo').textContent='Novo Contrato';
   abrir('editor');
 }
@@ -2676,6 +2701,7 @@ function editar(id){
   if(clausulasSeguemModelo)montarClausulasContrato(x.vals||[]);
   else{clausulasContrato=copiaClausulas(x.clausulas);origemClausulasContrato=clausulasAlteradas?'contrato':(x.modeloOrigem||'gravado');montarClausulas(clausulasContrato,x.vals||[]);atualizarControlesClausulas()}
   montarSignatarios(x.signatarios||[]); atualizarPainelAssinatura(x);
+  renderPainelRevisao(x,true);
   abrir('editor');
   if(x.autentiqueId&&x.assinaturaStatus!=='Assinado por todos')consultarAutentique(true);
 }
@@ -2783,7 +2809,7 @@ function tabela(id,a){
       <td class="py-3 px-3 text-slate-600 max-w-[200px]"><span class="line-clamp-2 leading-snug" title="${esc(x.contratante)}">${esc(x.contratante)}</span></td>
       <td class="py-3 px-3 text-slate-600 max-w-[180px]"><span class="line-clamp-2 leading-snug" title="${esc(x.contratada)}">${esc(x.contratada)}</span></td>
       <td class="py-3 px-3 text-slate-600 font-medium whitespace-nowrap">${x.fim?new Date(x.fim+'T00:00:00').toLocaleDateString('pt-BR'):'Não definida'}</td>
-      <td class="py-3 px-3 whitespace-nowrap">${badgeStatus(x.status)}</td>
+      <td class="py-3 px-3 whitespace-nowrap">${badgeStatus(x.status)}${badgeRevisao(x)}</td>
       <td class="py-3 px-3"><div class="flex flex-wrap justify-end gap-1 max-w-[190px] ml-auto">
         ${(ver&&!(x.status==='Ativo'&&x.autentiqueId))?`<button class="text-blue-600 hover:text-blue-800 font-bold text-xs bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap view" data-id="${esc(x.id)}">Ver</button>`:''}
         ${editarPerm?`<button class="text-slate-600 hover:text-slate-900 font-bold text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap edit" data-id="${esc(x.id)}">Editar</button>`:''}
@@ -3139,6 +3165,7 @@ async function iniciarSessao(user,opcoes={}){
   $('app').style.display='flex';
   aplicarAcessos();
   renderModelo();
+  escutarRevisoes();
   let first=perms.find(p=>permitido(p));
   if(u.primeiro){
     $('senhaOverlay').classList.remove('opacity-0','pointer-events-none');
@@ -3672,6 +3699,7 @@ function gerarContratoDaProposta(id,forma){
   montarClausulasContrato();
   atualizarPagamento();
   montarSignatarios([{papel:'Contratante',nome:rc?.parte.nome||'',email:rc?.parte.email||''},{papel:'Contratada',nome:emp.representante||rd?.parte.nome||'',email:emp.email||rd?.parte.email||''}]);
+  preencherDestinoRevisao(null);
   $('editorTitulo').textContent=`Novo Contrato — Proposta nº ${num}`;
   toast(`Contrato preenchido com a proposta nº ${num}. Confira os dados e clique em "Salvar Contrato".`+(rc?.nova?' O cliente foi cadastrado em Contratantes.':''));
 }
@@ -3842,6 +3870,159 @@ document.addEventListener('click',e=>{
   b=e.target.closest('#salvarModeloEmpresa');if(b){salvarComoModeloDaEmpresa();return}
 });
 /* =================== FIM MODELOS POR EMPRESA =================== */
+
+/* =================== ANÁLISE DA MINUTA PELO CLIENTE =================== */
+// Portal público: minuta.html?r=<token>. Dados em revisoesMinuta/{token}; leitura pública com o token enquanto não expira.
+const URL_MINUTA=new URL('minuta.html',location.href).href.split('?')[0];
+const DIAS_REVISAO=30;
+const ouvintesRevisao={};
+const novoToken=()=>[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const linkRevisao=t=>URL_MINUTA+'?r='+t;
+const msData=v=>v?.toMillis?v.toMillis():(typeof v==='number'?v:(v?new Date(v).getTime():0));
+const dataHora=ms=>ms?new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+function badgeRevisao(x){
+  const r=x.revisao;if(!r?.token||x.status!=='Minuta')return '';
+  const m={aguardando:['Em análise pelo cliente','bg-sky-50 text-sky-700 border-sky-200'],duvidas:['Cliente enviou dúvidas','bg-rose-50 text-rose-700 border-rose-200'],aprovada:['Aprovada pelo cliente','bg-emerald-50 text-emerald-700 border-emerald-200']}[r.status];
+  return m?`<div class="mt-1"><span class="inline-block text-[10px] font-bold rounded-full px-2 py-0.5 border ${m[1]}">${m[0]}${r.rodada>1?' · v'+r.rodada:''}</span></div>`:'';
+}
+// texto da minuta já com os valores do contrato (o que o cliente vai ler)
+function documentoRevisao(c){
+  const lista=c.clausulas||modelo;listaNumeracao=lista;
+  const clausulas=lista.map((cl,i)=>{const sem=clausulaSemNumero(cl);return {titulo:cl.titulo||'',semNumero:sem,subs:subclausulasDaClausula(cl).map((sub,j)=>({num:numeroSub(cl,i,j),texto:substituir(sem?String(sub.texto||textoSub(sub)):textoSub(sub),c,i),itens:(sub.itens||[]).map(it=>substituir(String(it).replace(/^\s*-\s*/,''),c,i))}))}});
+  const valor=c.dadosProposta?.valorMensal?c.dadosProposta.valorMensal+' mensais':(String(c.valor??'').trim()?moeda(c.valor):'');
+  const parte=(n,d)=>(n||'')+(String(d||'').trim()?' — CNPJ/CPF nº '+d:'');
+  const logo=obterLogoRelatorio();
+  return {
+    contratoId:c.id,numero:c.numero||'',nome:c.nome||'',titulo:tituloContrato(c),contratante:c.contratante||'',contratada:c.contratada||'',
+    resumo:[['Contratante',parte(c.contratante,c.docContratante)],['Contratada',parte(c.contratada,c.docContratada)],['Objeto',c.dadosProposta?.sistema||c.nome||''],['Valor',valor],['Vigência',c.inicio||c.fim?`${dataBR(c.inicio)||'—'} a ${dataBR(c.fim)||'—'}`:'']].filter(([,v])=>v),
+    abertura:lista.some(clausulaSemNumero)?'':aberturaPadrao(c),
+    clausulas,logo:/^data:image\/(png|jpeg|webp);base64,/.test(logo)&&logo.length<600000?logo:''
+  };
+}
+function destinoRevisao(){return {nome:$('revNome').value.trim(),email:$('revEmail').value.trim(),fone:$('revFone').value.trim()}}
+function preencherDestinoRevisao(c){
+  const sig=lerSignatarios().find(x=>x.papel==='Contratante')||{},cadC=cadastroDaParte('contratante',$('contratante').value)||{},d=c?.revisao?.destinatario||{};
+  $('revNome').value=d.nome||cadC.representante||sig.nome||$('contratante').value||'';
+  $('revEmail').value=d.email||sig.email||cadC.email||'';
+  $('revFone').value=d.fone||$('telefoneContratante').value||cadC.telefone||'';
+}
+function renderPainelRevisao(c,preencherDestino=false){
+  const p=$('painelRevisao');if(!p)return;
+  const minuta=$('status').value==='Minuta',r=c?.revisao;
+  p.classList.toggle('hidden',!(minuta||r?.token));
+  if(preencherDestino)preencherDestinoRevisao(c);
+  const st=$('revStatus'),cores={nao:['Não enviada','bg-slate-100 text-slate-600 border-slate-200'],aguardando:['Aguardando análise do cliente','bg-sky-50 text-sky-700 border-sky-200'],duvidas:['Cliente enviou dúvidas','bg-rose-50 text-rose-700 border-rose-200'],aprovada:['Minuta aprovada pelo cliente','bg-emerald-50 text-emerald-700 border-emerald-200']};
+  const k=r?.token?r.status:'nao',[t,cl]=cores[k]||cores.nao;
+  st.textContent=t+(r?.rodada>1?` · versão ${r.rodada}`:'');st.className='shrink-0 text-xs font-bold rounded-full px-3 py-1 border '+cl;
+  let info='';
+  if(r?.token){
+    info=`Versão ${r.rodada||1} enviada em ${dataHora(r.enviadoEm)}${r.destinatario?.nome?' para '+esc(r.destinatario.nome):''}.`;
+    if(r.status==='duvidas')info+=` Dúvidas enviadas em ${dataHora(r.respondidoEm)}${r.respondidoPor?' por <b>'+esc(r.respondidoPor)+'</b>':''}. Ajuste o texto se precisar, responda abaixo e envie a nova versão.`;
+    if(r.status==='aprovada')info+=` <b class="text-emerald-700">Aprovada em ${dataHora(r.respondidoEm)}${r.respondidoPor?' por '+esc(r.respondidoPor):''}.</b> Se alterar a minuta, envie de novo para nova aprovação.`;
+    if(r.status==='aguardando')info+=' O status muda aqui sozinho quando o cliente responder.';
+    info+=` <a class="text-blue-700 font-semibold underline" href="${esc(linkRevisao(r.token))}" target="_blank" rel="noopener">Abrir o portal</a>`;
+  }else info='Ao enviar, o contrato é salvo e o link é gerado. O link vale por '+DIAS_REVISAO+' dias e é renovado a cada nova versão.';
+  $('revInfo').innerHTML=info;
+  $('revAtualizar').classList.toggle('hidden',!r?.token);
+  const nova=r?.token&&r.status!=='aguardando';
+  $('revEmailBtn').textContent=nova?'✉ Enviar nova versão por e-mail':r?.token?'✉ Reenviar por e-mail':'✉ Enviar por e-mail';
+  $('revWhatsapp').textContent=nova?'Nova versão por WhatsApp':r?.token?'Reenviar por WhatsApp':'WhatsApp';
+  // dúvidas da rodada atual, com campo de resposta da equipe
+  const box=$('revDuvidas'),com=r?.status==='duvidas'?(r.comentarios||[]):[];
+  box.classList.toggle('hidden',!(com.length||r?.status==='duvidas'&&r.comentarioGeral));
+  if(r?.status==='duvidas'){
+    const resp=r.respostasRascunho||{};
+    box.innerHTML=`<h4 class="text-sm font-bold text-slate-800">Observações e dúvidas do cliente</h4>`+com.map((x,i)=>`<div class="border border-rose-200 bg-rose-50/50 rounded-xl p-4 space-y-2"><div class="text-xs font-bold text-blue-700 uppercase tracking-wider">${esc(x.titulo)}</div><div class="text-sm text-slate-800 whitespace-pre-line"><b>Cliente:</b> ${esc(x.texto)}</div><textarea class="rev-resposta w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm" rows="2" data-i="${i}" placeholder="Resposta da equipe (aparece para o cliente na nova versão)">${esc(resp[i]||'')}</textarea></div>`).join('')
+      +(r.comentarioGeral?`<div class="border border-rose-200 bg-rose-50/50 rounded-xl p-4 space-y-2"><div class="text-xs font-bold text-blue-700 uppercase tracking-wider">Observação geral</div><div class="text-sm text-slate-800 whitespace-pre-line"><b>Cliente:</b> ${esc(r.comentarioGeral)}</div><textarea class="rev-resposta w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm" rows="2" data-i="geral" placeholder="Resposta da equipe">${esc(resp.geral||'')}</textarea></div>`:'');
+  }else box.innerHTML='';
+}
+function lerRespostasRevisao(){const o={};document.querySelectorAll('#revDuvidas .rev-resposta').forEach(t=>{if(t.value.trim())o[t.dataset.i]=t.value.trim()});return o}
+// Grava a versão atual no portal (nova rodada quando o cliente já respondeu) e devolve o link
+async function publicarRevisao(){
+  if($('status').value!=='Minuta')throw new Error('Só é possível enviar para análise um contrato em Minuta.');
+  if(editandoTextoClausulas&&!fecharEdicaoTexto(true))throw new Error('Conclua a edição do texto das cláusulas.');
+  const respostas=lerRespostasRevisao();
+  const c=persistirContrato();if(!c)throw new Error('Corrija os dados do contrato antes de enviar.');
+  const destino=destinoRevisao(),r=c.revisao||{};
+  let token=r.token,ref=token?fdb.collection('revisoesMinuta').doc(token):null,ant=null;
+  if(ref){const s=await ref.get();ant=s.exists?s.data():null}
+  if(!ant){token=novoToken();ref=fdb.collection('revisoesMinuta').doc(token)}
+  const expira=new Date(Date.now()+DIAS_REVISAO*86400000);
+  const doc={...documentoRevisao(c),destinatario:destino.nome,expiraEm:firebase.firestore.Timestamp.fromDate(expira),enviadoEm:firebase.firestore.Timestamp.now(),enviadoPor:atual?.nome||'',status:'aguardando',comentarios:{},comentarioGeral:'',respondidoEm:null,respondidoPor:''};
+  let rodada=1,historico=[];
+  if(ant){
+    historico=Array.isArray(ant.historico)?ant.historico:[];rodada=ant.rodada||1;
+    if(ant.status!=='aguardando'){ // cliente já respondeu: guarda a rodada anterior com as respostas da equipe
+      const cs=ant.clausulas||[];
+      historico=[...historico,{rodada,status:ant.status,enviadoEm:msData(ant.enviadoEm),respondidoEm:msData(ant.respondidoEm),respondidoPor:ant.respondidoPor||'',
+        comentarios:Object.entries(ant.comentarios||{}).filter(([,t])=>String(t).trim()).sort((a,b)=>Number(a[0])-Number(b[0])).map(([i,t],k)=>({titulo:cs[Number(i)]?.titulo||'Cláusula',texto:String(t),resposta:respostas[k]||''})),
+        comentarioGeral:ant.comentarioGeral||'',respostaGeral:respostas.geral||''}];
+      rodada++;
+    }
+  }
+  await ref.set({...doc,rodada,historico});
+  c.revisao={token,rodada,status:'aguardando',enviadoEm:Date.now(),destinatario:destino,expiraEm:expira.toISOString()};
+  delete c.minutaAprovada;c.atualizado=Date.now();save();
+  escutarRevisao(c);renderPainelRevisao(c);render();
+  return {c,link:linkRevisao(token),expira};
+}
+function mensagemRevisao(c,link,expira){
+  const d=destinoRevisao(),nova=(c.revisao?.rodada||1)>1;
+  return `Olá${d.nome?', '+d.nome:''}!\n\n${nova?'Segue a nova versão':'Segue para sua análise a minuta'} do contrato nº ${c.numero}${c.nome?' — '+c.nome:''}.\n\nAcesse pelo link:\n${link}\n\nNo link você pode ler a minuta, registrar observações ou dúvidas embaixo de cada cláusula e, ao final, clicar em "Minuta aprovada" ou "Enviar dúvidas".${nova?' Suas dúvidas anteriores e as nossas respostas aparecem junto de cada cláusula.':''}\n\nO link fica disponível até ${expira.toLocaleDateString('pt-BR')}.\n\nAtenciosamente,\n${c.contratada||''}`;
+}
+async function enviarRevisaoPor(canal){
+  const d=destinoRevisao();
+  if((canal==='email'||canal==='gmail')&&!/^\S+@\S+\.\S+$/.test(d.email))return toast('Informe o e-mail de quem vai analisar a minuta.');
+  if(canal==='whatsapp'&&String(d.fone).replace(/\D/g,'').length<10)return toast('Informe o WhatsApp (com DDD) de quem vai analisar a minuta.');
+  const janela=canal==='gmail'||canal==='whatsapp'?window.open('','_blank'):null;
+  if(janela)janela.document.write('<p style="font-family:sans-serif;padding:24px">Preparando o link da minuta...</p>');
+  const b=$(canal==='whatsapp'?'revWhatsapp':canal==='gmail'?'revGmail':canal==='copiar'?'revCopiar':'revEmailBtn');b.disabled=true;
+  try{
+    const {c,link,expira}=await publicarRevisao(),msg=mensagemRevisao(c,link,expira),assunto=`Minuta do contrato nº ${c.numero} para análise`;
+    if(canal==='copiar'){await navigator.clipboard.writeText(link).then(()=>toast('Link da minuta copiado. O status muda aqui quando o cliente responder.'),()=>prompt('Copie o link:',link));return}
+    let url;
+    if(canal==='email')url=`mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msg)}`;
+    else if(canal==='gmail')url=`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(d.email)}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msg)}`;
+    else{let n=String(d.fone).replace(/\D/g,'');if(n.length<=11)n='55'+n;url=`https://wa.me/${n}?text=${encodeURIComponent(msg)}`}
+    if(canal==='email')location.href=url;else if(janela)janela.location.href=url;else window.open(url,'_blank','noopener');
+    toast('Mensagem pronta com o link da minuta. É só enviar.');
+  }catch(e){janela?.close();toast(e.message&&!e.code?e.message:'Não foi possível gerar o link: '+traduzErro(e))}
+  finally{b.disabled=false}
+}
+// Atualiza o contrato com o que o cliente respondeu no portal
+function aplicarRevisao(id,d){
+  const c=contratos.find(x=>x.id===id);if(!c||!c.revisao||!d)return;
+  const r=c.revisao,antes=r.status+'|'+r.rodada;
+  const cs=d.clausulas||[];
+  const comentarios=Object.entries(d.comentarios||{}).filter(([,t])=>String(t).trim()).sort((a,b)=>Number(a[0])-Number(b[0])).map(([i,t])=>({titulo:cs[Number(i)]?.titulo||'Cláusula',texto:String(t)}));
+  c.revisao={...r,status:d.status,rodada:d.rodada||1,respondidoEm:msData(d.respondidoEm)||null,respondidoPor:d.respondidoPor||'',comentarios,comentarioGeral:d.comentarioGeral||''};
+  if(antes===c.revisao.status+'|'+c.revisao.rodada)return;
+  if(d.status==='aprovada')c.minutaAprovada={em:c.revisao.respondidoEm,por:c.revisao.respondidoPor,rodada:c.revisao.rodada};
+  if(d.status!=='aguardando'&&r.status==='aguardando'){c.atualizado=Date.now();save();toast(d.status==='aprovada'?`✔ ${d.respondidoPor||'O cliente'} aprovou a minuta do contrato ${c.numero}.`:`${d.respondidoPor||'O cliente'} enviou dúvidas sobre a minuta do contrato ${c.numero}.`)}
+  render();if($('id').value===id&&$('editor').style.display!=='none')renderPainelRevisao(c);
+}
+function escutarRevisao(c){
+  const t=c?.revisao?.token;if(!t||ouvintesRevisao[t])return;
+  try{ouvintesRevisao[t]=fdb.collection('revisoesMinuta').doc(t).onSnapshot(s=>{if(s.exists)aplicarRevisao(c.id,s.data())},e=>console.warn('Análise da minuta:',e))}catch(e){console.warn(e)}
+}
+function escutarRevisoes(){contratos.filter(c=>c.revisao?.token&&c.status==='Minuta').forEach(escutarRevisao)}
+function pararRevisoes(){Object.keys(ouvintesRevisao).forEach(t=>{try{ouvintesRevisao[t]()}catch(e){}delete ouvintesRevisao[t]})}
+async function atualizarRevisaoAgora(){
+  const c=contratoEmEdicao();if(!c?.revisao?.token)return;
+  try{const s=await fdb.collection('revisoesMinuta').doc(c.revisao.token).get();if(s.exists)aplicarRevisao(c.id,s.data());renderPainelRevisao(c);toast('Status da análise atualizado.')}
+  catch(e){toast('Não foi possível consultar: '+traduzErro(e))}
+}
+$('status').addEventListener('change',()=>renderPainelRevisao(contratoEmEdicao()));
+$('contratante').addEventListener('change',()=>{if(!contratoEmEdicao()?.revisao?.token)preencherDestinoRevisao(null)});
+$('revDuvidas').addEventListener('input',e=>{const c=contratoEmEdicao();if(c?.revisao&&e.target.matches('.rev-resposta'))c.revisao.respostasRascunho=lerRespostasRevisao()});
+document.addEventListener('click',e=>{
+  let b=e.target.closest('#revEmailBtn');if(b){enviarRevisaoPor('email');return}
+  b=e.target.closest('#revGmail');if(b){enviarRevisaoPor('gmail');return}
+  b=e.target.closest('#revWhatsapp');if(b){enviarRevisaoPor('whatsapp');return}
+  b=e.target.closest('#revCopiar');if(b){enviarRevisaoPor('copiar');return}
+  b=e.target.closest('#revAtualizar');if(b){atualizarRevisaoAgora();return}
+});
+/* =================== FIM ANÁLISE DA MINUTA =================== */
 
 renderModelo();
 setInterval(()=>{if(atual)encerrarPorExpiracao();},60000);

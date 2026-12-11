@@ -79,3 +79,13 @@ No menu **Modelos de Contrato** ficam o **Modelo Padrão** e os **Modelos por Em
 - Em um contrato com status **Minuta**, o botão **Editar texto das cláusulas** permite alterar o texto só daquele contrato. Havendo alteração, aparece **Salvar como modelo desta empresa**, que grava (ou substitui) o modelo do contratante. Os campos entre colchetes continuam variáveis, e os contratos já existentes não mudam.
 - Uma minuta sem alteração de texto acompanha o modelo vigente (da empresa ou o padrão). Contratos fora de Minuta mantêm as cláusulas gravadas neles.
 - Os modelos ficam no Firestore em `config/modeloEmpresa-<id do contratante>` (não é preciso alterar as regras).
+
+## Análise da minuta pelo cliente
+
+No contrato em **Minuta**, o painel **Análise da Minuta pelo Cliente** envia um link por e-mail (aplicativo padrão ou Gmail) ou WhatsApp, ou copia o link.
+
+- O link abre o portal `minuta.html?r=<token>`, com a minuta já com os dados do contrato. Embaixo de cada cláusula há um campo de observação/dúvida.
+- O cliente informa o nome e clica em **Minuta aprovada** ou **Enviar dúvidas**. Cada versão só pode ser respondida uma vez.
+- No contrato, o status muda sozinho (em tempo real). Com dúvidas, a equipe vê cada uma, escreve a resposta, ajusta o texto se precisar e envia a **nova versão pelo mesmo link**. O portal mostra as dúvidas anteriores com as respostas. Isso se repete até a aprovação.
+- A lista de contratos mostra "Em análise pelo cliente", "Cliente enviou dúvidas" ou "Aprovada pelo cliente".
+- Dados em `revisoesMinuta/{token}`; o link vale 30 dias e é renovado a cada nova versão. **É preciso publicar o `firestore.rules` atualizado no console do Firebase.**
