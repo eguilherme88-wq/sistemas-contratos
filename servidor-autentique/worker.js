@@ -254,8 +254,9 @@ async function lerDesafio(sa, desafio, tipo, uid = '') {
 
 // ---------- ID token do Firebase (quem está cadastrando o rosto) ----------
 let cacheJwks = { em: 0, chaves: [] };
-async function verificarIdToken(request, sa) {
-  const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+async function verificarIdToken(request, sa, corpo = {}) {
+  // o token pode vir no cabeçalho Authorization ou no corpo (pedido "simples", sem consulta prévia de CORS)
+  const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '') || String(corpo.idToken || '');
   const [h, p, s] = tok.split('.');
   if (!h || !p || !s) throw falha('Sessão inválida. Entre de novo no sistema.', 401);
   const cab = JSON.parse(new TextDecoder().decode(deB64url(h)));
@@ -330,18 +331,18 @@ async function importarChavePublica(spkiB64, alg) {
 // ---------- rotas ----------
 async function rotaPasskey(rota, request, env, origensPermitidas) {
   const sa = contaServico(env);
-  const corpo = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const corpo = request.method === 'POST' ? await request.text().then(t => JSON.parse(t || '{}')).catch(() => ({})) : {};
 
   if (rota === '/passkey/registro/opcoes') {
     const { rpId } = conferirOrigem(request, origensPermitidas);
-    const u = await verificarIdToken(request, sa);
+    const u = await verificarIdToken(request, sa, corpo);
     const d = await novoDesafio(sa, 'reg', u.uid);
     return { ...d, rpId, user: { id: b64url(enc.encode(u.uid)), name: u.email || u.uid, displayName: corpo.nome || u.email || 'Usuário' } };
   }
 
   if (rota === '/passkey/registro/concluir') {
     const { origem } = conferirOrigem(request, origensPermitidas);
-    const u = await verificarIdToken(request, sa);
+    const u = await verificarIdToken(request, sa, corpo);
     const challenge = await lerDesafio(sa, corpo.desafio, 'reg', u.uid);
     lerClientData(corpo.clientDataJSON, 'webauthn.create', challenge, origem);
     const alg = Number(corpo.alg);
