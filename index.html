@@ -418,7 +418,7 @@
       <div class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3 rounded-lg font-medium" id="loginError">Usuário ou senha inválidos. Verifique suas credenciais.</div>
       <div id="facialLoginBox" class="hidden">
         <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider"><span class="flex-1 h-px bg-slate-200"></span>ou<span class="flex-1 h-px bg-slate-200"></span></div>
-        <button type="button" id="btnFacialLogin" class="mt-3 w-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2"><span class="w-5 h-5"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1M15 10v1M12 10v3.5h-1"/><path d="M9.5 16.5a4 4 0 0 0 5 0"/></svg></span><span>Entrar com reconhecimento facial</span></button>
+        <button type="button" id="btnFacialLogin" class="mt-3 w-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2"><span class="w-5 h-5"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1M15 10v1M12 10v3.5h-1"/><path d="M9.5 16.5a4 4 0 0 0 5 0"/></svg></span><span>Entrar com reconhecimento facial ou digital</span></button>
       </div>
       <button type="button" id="instalarLogin" class="w-full text-xs font-semibold text-blue-600 hover:underline flex items-center justify-center gap-1.5 pt-1"><svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>Instalar aplicativo neste dispositivo</button>
     </div>
@@ -439,7 +439,7 @@
         <svg id="iconeExpandir" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M16 21h3a2 2 0 0 0 2-2v-3M8 21H5a2 2 0 0 1-2-2v-3"/></svg>
         <svg id="iconeReduzir" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M16 21v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
       </button>
-      <button type="button" id="btnFacial" class="tb-btn" aria-label="Reconhecimento facial" title="Reconhecimento facial">
+      <button type="button" id="btnFacial" class="tb-btn" aria-label="Reconhecimento facial ou digital" title="Reconhecimento facial ou digital">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1M15 10v1M12 10v3.5h-1"/><path d="M9.5 16.5a4 4 0 0 0 5 0"/></svg>
       </button>
       <button type="button" id="btnSobre" class="tb-btn" aria-label="Sobre o sistema" title="Sobre o sistema">
@@ -1284,10 +1284,10 @@
 <div id="facialModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 p-4 overflow-auto hidden items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="facialTitulo">
   <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl p-6 space-y-5">
     <div class="flex items-start justify-between gap-4">
-      <div><span class="text-xs font-extrabold text-blue-600 tracking-wider uppercase">Acesso</span><h2 id="facialTitulo" class="text-xl font-extrabold text-slate-900">Reconhecimento facial</h2></div>
+      <div><span class="text-xs font-extrabold text-blue-600 tracking-wider uppercase">Acesso</span><h2 id="facialTitulo" class="text-xl font-extrabold text-slate-900">Reconhecimento facial ou digital</h2></div>
       <button type="button" id="facialFechar" class="text-slate-400 hover:text-slate-700 text-2xl leading-none" aria-label="Fechar">×</button>
     </div>
-    <p class="text-sm text-slate-600">Entre sem digitar a senha, usando o reconhecimento do próprio aparelho: <b>Windows Hello</b> no computador, <b>Face ID</b> no iPhone e iPad, ou o <b>desbloqueio facial / digital</b> no Android. A imagem do rosto não sai do aparelho e não é enviada ao sistema.</p>
+    <p class="text-sm text-slate-600">Entre sem digitar a senha, usando o reconhecimento do próprio aparelho: <b>Windows Hello</b> no computador, <b>Face ID</b> no iPhone e iPad, ou o <b>digital</b> no Android (na maioria dos Androids o rosto não é aceito para isso, e o celular pede a digital). A imagem do rosto e a digital não saem do aparelho e não são enviadas ao sistema.</p>
     <div id="facialAviso" class="hidden text-sm rounded-xl p-3 border"></div>
     <button type="button" id="facialAtivar" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 rounded-xl">Ativar neste aparelho</button>
     <div>
@@ -4133,13 +4133,13 @@ async function ativarFacial(){
     if(typeof r.getPublicKey!=='function'||!r.getPublicKey())throw new Error('Este navegador é antigo demais para o reconhecimento facial. Atualize o navegador.');
     await chamarFacial('/passkey/registro/concluir',{desafio:o.desafio,id:cred.id,clientDataJSON:b64u(r.clientDataJSON),publicKey:b64u(r.getPublicKey()),alg:r.getPublicKeyAlgorithm(),dispositivo:nomeAparelho()},idToken);
     try{localStorage.setItem('partnerFacialId',cred.id)}catch(e){}
-    avisoFacial('Pronto! Na próxima vez, toque em "Entrar com reconhecimento facial" na tela de acesso.','ok');
+    avisoFacial('Pronto! Na próxima vez, toque em "Entrar com reconhecimento facial ou digital" na tela de acesso.','ok');
     listarFacial();
   }catch(e){avisoFacial(erroFacial(e),'erro')}
   finally{b.disabled=false}
 }
 async function removerFacial(id){
-  if(!confirm('Remover este aparelho do reconhecimento facial?\n\nNele, o acesso volta a ser só por e-mail e senha.'))return;
+  if(!confirm('Remover este aparelho do reconhecimento facial ou digital?\n\nNele, o acesso volta a ser só por e-mail e senha.'))return;
   try{await fdb.collection('passkeys').doc(id).delete();try{if(localStorage.getItem('partnerFacialId')===id)localStorage.removeItem('partnerFacialId')}catch(e){}toast('Aparelho removido.');listarFacial()}
   catch(e){toast('Não foi possível remover: '+traduzErro(e))}
 }
