@@ -1871,7 +1871,7 @@ const CSS_DOCUMENTO=`
 .doc-anexo{break-before:page;margin-top:44px}
 .doc-marca{position:absolute;top:320px;left:0;right:0;text-align:center;font-family:Helvetica,Arial,sans-serif;font-size:88pt;font-weight:800;color:rgba(30,58,95,.07);transform:rotate(-30deg);pointer-events:none;letter-spacing:.1em;z-index:0}
 mark.var-modelo{background:#dbeafe;color:#1e3a8a;padding:0 2px;border-radius:3px}
-@media (max-width:767px){.doc-cab{flex-direction:column;align-items:flex-start}.doc-cab-info{text-align:left}.doc-assinaturas{grid-template-columns:1fr;gap:44px}.doc-resumo th{width:36%}}
+@media screen and (max-width:767px){.doc-cab{flex-direction:column;align-items:flex-start}.doc-cab-info{text-align:left}.doc-assinaturas{grid-template-columns:1fr;gap:44px}.doc-resumo th{width:36%}}
 @media print{.doc-marca{position:fixed;top:42%}}
 `;
 {const st=document.createElement('style');st.id='cssDocumento';st.textContent=CSS_DOCUMENTO;document.head.appendChild(st)}
