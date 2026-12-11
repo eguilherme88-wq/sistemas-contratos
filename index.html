@@ -2055,9 +2055,11 @@ function lerSignatarios(containerId='signatarios'){return [...document.querySele
 /* ---------- Integração Autentique ---------- */
 // O token do Autentique precisa ficar num servidor. A função que existia no Supabase foi desativada na mudança para o Firebase gratuito;
 // informe aqui o endereço de um servidor próprio de integração (ex.: server.js) para voltar a enviar documentos.
+// Servidor de integração (Cloudflare) usado quando não há outro configurado
+const SERVIDOR_PADRAO='https://partner-autentique.emoraesguilherme78.workers.dev';
 function normalizarBaseAutentique(v){v=String(v||'').trim().replace(/\/+$/,'').replace(/\/enviar$/,'');return (!v||v==='/api/autentique'||/supabase\.co\/functions/.test(v))?'':v}
 function atualizarPainelAssinatura(x={}){
-  $('autentiqueEndpoint').value=normalizarBaseAutentique(localStorage.getItem('autentiqueEndpoint'));
+  $('autentiqueEndpoint').value=normalizarBaseAutentique(localStorage.getItem('autentiqueEndpoint')||SERVIDOR_PADRAO);
   $('autentiqueChave').value=localStorage.getItem('autentiqueChave')||'';
   $('assinaturaStatus').textContent=x.assinaturaStatus||'Não enviado';
   const abrirB=$('abrirAutentique'),url=x.autentiqueUrl||'';
@@ -2590,7 +2592,7 @@ function visualizarAditivo(id){
   $('overlay').classList.remove('opacity-0','pointer-events-none');
 }
 function atualizarPainelAssinaturaAditivo(x={}){
-  $('adtAutentiqueEndpoint').value=normalizarBaseAutentique(localStorage.getItem('autentiqueEndpoint'));
+  $('adtAutentiqueEndpoint').value=normalizarBaseAutentique(localStorage.getItem('autentiqueEndpoint')||SERVIDOR_PADRAO);
   $('adtAutentiqueChave').value=localStorage.getItem('autentiqueChave')||'';
   $('adtAssinaturaStatus').textContent=x.assinaturaStatus||'Não enviado';
   const abrirB=$('adtAbrirAutentique'),url=x.autentiqueUrl||'';
@@ -4053,7 +4055,10 @@ document.addEventListener('click',e=>{
 // (Cloudflare) confere a assinatura e devolve um token do Firebase. Detalhes em servidor-autentique/worker.js.
 const b64u=b=>{let s='';new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const deB64u=t=>{t=String(t).replace(/-/g,'+').replace(/_/g,'/');const bin=atob(t+'==='.slice((t.length+3)%4));return Uint8Array.from(bin,c=>c.charCodeAt(0))};
-function servidorFacial(){try{return (localStorage.getItem('autentiqueEndpoint')||localStorage.getItem('partnerServidorLogin')||'').replace(/\/+$/,'')}catch(e){return ''}}
+// Endereço do servidor de integração (Cloudflare). A configuração geral (Firebase) tem prioridade; depois o
+// endereço publicado para a tela de acesso; por fim o padrão abaixo. Não usa o que foi digitado em cada aparelho,
+// que pode estar antigo ou errado.
+function servidorFacial(){let pub='';try{pub=localStorage.getItem('partnerServidorLogin')||''}catch(e){}return (configAutentique?.endpoint||pub||SERVIDOR_PADRAO).replace(/\/+$/,'')}
 async function facialDisponivelNoAparelho(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
 async function chamarFacial(rota,corpo,idToken){
   const base=servidorFacial();if(!base)throw new Error('Servidor de integração não configurado.');
@@ -4063,7 +4068,7 @@ async function chamarFacial(rota,corpo,idToken){
     try{r=await fetch(base+rota,{method:'POST',body:corpoJson})} // pedido simples: sem cabeçalhos extras, o navegador não faz consulta prévia
     catch(e){ultimo=e;await new Promise(ok=>setTimeout(ok,800))}
   }
-  if(!r)throw new Error(`Não foi possível falar com o servidor de integração (etapa ${etapa}: ${ultimo?.message||ultimo}). Verifique a internet e tente de novo.`);
+  if(!r)throw new Error(`Não foi possível falar com o servidor de integração (${new URL(base).hostname}, etapa ${etapa}: ${ultimo?.message||ultimo}). Verifique a internet e tente de novo.`);
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.erro||('Servidor respondeu '+r.status));return d;
 }
 function nomeAparelho(){
@@ -4140,7 +4145,7 @@ async function removerFacial(id){
 }
 // O administrador publica o endereço do servidor, para a tela de acesso (antes do login) encontrar o servidor.
 async function publicarServidorLogin(){
-  const base=(configAutentique?.endpoint||'').replace(/\/+$/,'');
+  const base=servidorFacial();
   if(!base||atual?.perfil!=='admin')return;
   try{if(localStorage.getItem('partnerServidorPublicado')===base)return}catch(e){}
   try{await fdb.collection('publico').doc('login').set({servidor:base,atualizadoEm:new Date().toISOString()});localStorage.setItem('partnerServidorPublicado',base)}catch(e){console.warn('publico/login:',e)}
