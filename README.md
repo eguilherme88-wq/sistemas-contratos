@@ -69,3 +69,12 @@ sw.js                   service worker (instalação e uso sem conexão da tela 
 firestore.rules         regras de acesso do banco Firestore
 icons/                  ícones 32, 180, 192, 512 e versões "maskable"
 ```
+
+## Modelos por Empresa
+
+No menu **Modelos de Contrato** ficam o **Modelo Padrão** e os **Modelos por Empresa**.
+
+- Cada contratante pode ter um modelo de cláusulas próprio. Ao criar um contrato (inclusive a partir de uma proposta comercial), o sistema usa o modelo da empresa; sem modelo próprio, usa o Modelo Padrão.
+- Em um contrato com status **Minuta**, o botão **Editar texto das cláusulas** permite alterar o texto só daquele contrato. Havendo alteração, aparece **Salvar como modelo desta empresa**, que grava (ou substitui) o modelo do contratante. Os campos entre colchetes continuam variáveis, e os contratos já existentes não mudam.
+- Uma minuta sem alteração de texto acompanha o modelo vigente (da empresa ou o padrão). Contratos fora de Minuta mantêm as cláusulas gravadas neles.
+- Os modelos ficam no Firestore em `config/modeloEmpresa-<id do contratante>` (não é preciso alterar as regras).

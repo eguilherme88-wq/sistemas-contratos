@@ -375,6 +375,7 @@
     body.menu-recolhido #sidebar nav{padding-left:.5rem !important;padding-right:.5rem !important;overflow-x:hidden}
     body.menu-recolhido #sidebar nav em,
     body.menu-recolhido #sidebar nav>div.uppercase,
+    body.menu-recolhido #sidebar nav .rotulo-menu,
     body.menu-recolhido #avisoPeriodoTeste{display:none !important}
     body.menu-recolhido #sidebar nav button{justify-content:center;padding-left:0 !important;padding-right:0 !important}
     body.menu-recolhido #sidebar nav .submenu{border-left:0;margin-left:0;padding-left:0;padding-top:.75rem;margin-top:.5rem;border-top:1px solid #1e293b}
@@ -458,9 +459,17 @@
         <span class="w-6 text-center text-lg text-slate-400"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg></span><em>Contratos Internos</em>
       </button>
       <button data-page="externos" data-perm="contratos" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:bg-slate-800/70 hover:text-white"><span class="w-6 text-center text-lg text-slate-400"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h9l5 5v13H7z"/><path d="M16 3v5h5M10 12h8M10 16h8"/><path d="M3 7v14"/></svg></span><em>Contratos Externos</em></button>
-      <button data-page="modelo" data-perm="modelo" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:bg-slate-800/70 hover:text-white">
-        <span class="w-6 text-center text-lg text-slate-400"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h11"/><circle cx="18" cy="18" r="2"/></svg></span><em>Modelo Padrão</em>
-      </button>
+      <div data-perm="modelo">
+        <div class="pt-2 pb-2 px-3 text-[10px] font-bold tracking-wider text-slate-500 uppercase rotulo-menu">Modelos de Contrato</div>
+        <div class="space-y-1 pl-2 border-l border-slate-800 ml-3 submenu">
+          <button data-page="modelo" data-perm="modelo" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/60 hover:text-white transition-all">
+            <span class="w-5 text-center"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h11"/><circle cx="18" cy="18" r="2"/></svg></span><em>Modelo Padrão</em>
+          </button>
+          <button data-page="modelosEmpresa" data-perm="modelo" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/60 hover:text-white transition-all">
+            <span class="w-5 text-center"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01"/></svg></span><em>Modelos por Empresa</em>
+          </button>
+        </div>
+      </div>
       <button data-page="propostas" data-perm="propostas" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:bg-slate-800/70 hover:text-white">
         <span class="w-6 text-center text-lg text-slate-400"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 11v7M14.5 12.5h-3.25a1.25 1.25 0 0 0 0 2.5h1.5a1.25 1.25 0 0 1 0 2.5H9.5"/></svg></span><em>Propostas Comerciais</em>
       </button>
@@ -683,9 +692,53 @@
           <p class="text-xs text-slate-500">Selecione uma imagem PNG, JPG ou WebP (é reduzida automaticamente). Ela aparece no cabeçalho da visualização e do PDF dos contratos, para todos os usuários.</p>
           <div class="flex flex-wrap items-center gap-4"><input id="logoArquivo" type="file" accept="image/png,image/jpeg,image/webp" class="text-sm max-w-full"><button type="button" id="removerLogo" class="text-xs font-bold text-rose-700 border border-rose-200 rounded-lg px-3 py-2">Remover logomarca</button><img id="logoMiniatura" class="hidden max-h-16 max-w-40 object-contain" alt="Prévia da logomarca"></div>
         </div>
-        <div id="modeloClausulas" class="space-y-4"></div>
+        <div id="modeloClausulas" class="space-y-4 editor-clausulas"></div>
         
         <button class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-xs transition-all border border-slate-200" id="addModelo">＋ Adicionar Nova Cláusula</button>
+      </div>
+    </section>
+
+    <section id="modelosEmpresa" class="section animate-fade-in space-y-6" style="display:none">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div>
+          <span class="text-xs font-extrabold text-blue-600 tracking-wider uppercase">Configuração Jurídica</span>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight" id="meTitulo">Modelos por Empresa</h1>
+          <p class="text-sm text-slate-500 mt-0.5" id="meDescricao">Cláusulas próprias de cada contratante. Ao gerar um contrato para a empresa, o sistema usa o modelo dela; sem modelo próprio, usa o Modelo Padrão.</p>
+        </div>
+        <div class="flex flex-wrap gap-3 acoes-form" id="meAcoesLista">
+          <button type="button" id="novoModeloEmpresa" class="whitespace-nowrap bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold px-5 py-3 rounded-xl shadow-md transition-all">＋ Novo modelo de empresa</button>
+        </div>
+        <div class="flex flex-wrap gap-3 acoes-form hidden" id="meAcoesEditor">
+          <button type="button" id="meVoltar" class="bg-white hover:bg-slate-50 text-slate-700 font-bold px-5 py-3 rounded-xl border border-slate-300 shadow-sm transition-all">← Voltar</button>
+          <button type="button" id="meVisualizar" class="bg-white hover:bg-slate-50 text-slate-700 font-bold px-5 py-3 rounded-xl border border-slate-300 shadow-sm transition-all">Visualizar Modelo</button>
+          <button type="button" id="meSalvar" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold px-5 py-3 rounded-xl shadow-md transition-all">Salvar Modelo da Empresa</button>
+        </div>
+      </div>
+
+      <div id="meLista" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <h2 class="text-lg font-bold text-slate-900">Empresas com modelo próprio</h2>
+          <input id="meBusca" class="w-full md:w-80 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm" placeholder="Buscar empresa...">
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm tabela-resp">
+            <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th class="text-left px-6 py-3">Empresa (contratante)</th><th class="text-left px-6 py-3">Cláusulas</th><th class="text-left px-6 py-3">Última alteração</th><th class="text-left px-6 py-3">Origem</th><th class="text-right px-6 py-3">Ações</th></tr></thead>
+            <tbody id="meTabela" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="meEditor" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-6 hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2" for="meEmpresa">Empresa (contratante) *</label><select id="meEmpresa" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm"></select></div>
+          <div class="flex items-end"><button type="button" id="meCopiarPadrao" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-3 rounded-xl text-xs border border-slate-200">↺ Recomeçar a partir do Modelo Padrão</button></div>
+        </div>
+        <div class="bg-blue-50/70 border border-blue-200/80 text-blue-800 p-4 rounded-xl text-xs">
+          <span class="font-bold block mb-0.5">Instrução de Preenchimento</span>
+          Mantenha entre colchetes os campos que mudam em cada contrato, como <code class="bg-blue-100 px-1.5 py-0.5 rounded text-blue-900 font-mono">[VALOR]</code> e <code class="bg-blue-100 px-1.5 py-0.5 rounded text-blue-900 font-mono">[INICIO]</code>. Este modelo vale só para a empresa selecionada.
+        </div>
+        <div id="meClausulas" class="space-y-4 editor-clausulas"></div>
+        <button type="button" class="add-clausula-editor bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-xs transition-all border border-slate-200">＋ Adicionar Nova Cláusula</button>
       </div>
     </section>
 
@@ -782,9 +835,23 @@
         <hr class="border-slate-200">
         
         <div>
-          <h3 class="text-lg font-bold text-slate-900 mb-1">Cláusulas Personalizadas do Contrato</h3>
-          <p class="text-xs text-slate-500 mb-6">Preencha os campos variáveis detectados no modelo padrão.</p>
+          <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3 mb-6">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900 mb-1">Cláusulas Personalizadas do Contrato</h3>
+              <p class="text-xs text-slate-500" id="clausulasAjuda">Preencha os campos variáveis detectados no modelo.</p>
+              <span id="origemClausulas" class="inline-block mt-2 text-xs font-semibold rounded-full px-3 py-1 bg-slate-100 text-slate-600 border border-slate-200"></span>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button type="button" id="editarTextoClausulas" class="hidden bg-white hover:bg-slate-50 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs border border-slate-300">✎ Editar texto das cláusulas</button>
+              <button type="button" id="salvarModeloEmpresa" class="hidden bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-4 py-2.5 rounded-xl text-xs border border-amber-300">★ Salvar como modelo desta empresa</button>
+            </div>
+          </div>
           <div id="contratoClausulas" class="space-y-4"></div>
+          <div id="contratoClausulasEdicaoBox" class="hidden space-y-4">
+            <div class="bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-xl text-xs">Você está alterando o texto das cláusulas <b>somente deste contrato</b>. Mantenha entre colchetes os campos variáveis. Ao concluir, os valores já preenchidos são mantidos.</div>
+            <div id="contratoClausulasEdicao" class="space-y-4 editor-clausulas"></div>
+            <button type="button" class="add-clausula-editor bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-xs transition-all border border-slate-200">＋ Adicionar Nova Cláusula</button>
+          </div>
         </div>
 
         <div class="border-t border-slate-200 pt-7 space-y-5">
@@ -1316,8 +1383,14 @@ function docsAtuais(){
   return L;
 }
 // Espelho do que já está no banco, para enviar só o que mudou
-let espelho={},espelhoModelo='';
-function tirarFoto(){espelho=docsAtuais();espelhoModelo=JSON.stringify(modelo)}
+let espelho={},espelhoModelo='',espelhoModelosEmpresa={};
+// Modelos de cláusulas por empresa (contratante): { [idContratante]: {contratanteId, empresa, itens, atualizadoEm, atualizadoPor, origem} }
+// Cada um fica em config/modeloEmpresa-<id> (assim não é preciso mudar as regras do Firestore).
+let modelosEmpresa={};
+const PREFIXO_MODELO_EMPRESA='modeloEmpresa-';
+const docModeloEmpresa=id=>PREFIXO_MODELO_EMPRESA+String(id).replace(/[\/]/g,'_');
+function fotoModelosEmpresa(){return Object.fromEntries(Object.entries(modelosEmpresa).map(([k,v])=>[k,JSON.stringify(v)]))}
+function tirarFoto(){espelho=docsAtuais();espelhoModelo=JSON.stringify(modelo);espelhoModelosEmpresa=fotoModelosEmpresa()}
 function msgErro(e){return traduzErro(e)}
 function traduzErro(e){
   const c=String(e?.code||''),m=String(e?.message||e||'Erro desconhecido');
@@ -1344,8 +1417,11 @@ async function sincronizar(){
   }
   const jm=JSON.stringify(modelo);
   if(jm!==espelhoModelo)ops.push(b=>b.set(fdb.collection('config').doc('modelo'),{itens:JSON.parse(jm)}));
+  const me=fotoModelosEmpresa();
+  Object.entries(me).forEach(([id,json])=>{if(espelhoModelosEmpresa[id]!==json)ops.push(b=>b.set(fdb.collection('config').doc(docModeloEmpresa(id)),JSON.parse(json)))});
+  Object.keys(espelhoModelosEmpresa).forEach(id=>{if(!(id in me))ops.push(b=>b.delete(fdb.collection('config').doc(docModeloEmpresa(id))))});
   if(ops.length)await gravarEmLotes(ops);
-  espelho=novoEspelho;espelhoModelo=jm;
+  espelho=novoEspelho;espelhoModelo=jm;espelhoModelosEmpresa=me;
 }
 let filaSync=Promise.resolve();
 function sincronizarFila(){const p=filaSync.catch(()=>{}).then(sincronizar);filaSync=p;return p}
@@ -1363,6 +1439,8 @@ async function carregarDados(){
   configAutentique=conf.autentique||null;
   try{if(configAutentique?.endpoint){localStorage.setItem('autentiqueEndpoint',configAutentique.endpoint);if(configAutentique.chave)localStorage.setItem('autentiqueChave',configAutentique.chave)}}catch(e){}
   if(Array.isArray(conf.modelo?.itens)&&conf.modelo.itens.length)modelo=conf.modelo.itens;
+  modelosEmpresa={};
+  Object.entries(conf).forEach(([id,d])=>{if(id.startsWith(PREFIXO_MODELO_EMPRESA)&&d?.contratanteId!=null&&Array.isArray(d.itens))modelosEmpresa[String(d.contratanteId)]=d});
   logoRelatorioMemoria=conf.logo?.valor||'';
   try{if(conf.logo?.valor)localStorage.setItem('contratosProLogo',conf.logo.valor);else localStorage.removeItem('contratosProLogo')}catch(e){}
   logoSistemaMemoria=conf.logoSistema?.valor||'';
@@ -1602,7 +1680,7 @@ function aplicarAcessos(){
   // Ações globais: cada botão só aparece quando a permissão correspondente existe.
   const acoes = [
     ['novo1','contratos','criar'],['novo2','contratos','criar'],
-    ['salvarModelo','modelo','editar'],['addModelo','modelo','criar'],
+    ['salvarModelo','modelo','editar'],['addModelo','modelo','criar'],['novoModeloEmpresa','modelo','criar'],['meSalvar','modelo','editar'],
     ['novoCadastro','cadastros','criar'],['salvarCad','cadastros','criar'],
     ['novoUsuario','usuarios','criar'],['salvarUsuario','usuarios','criar']
   ];
@@ -1635,11 +1713,11 @@ function prepararCelular(){
   window.matchMedia('(min-width:1024px)').addEventListener('change',e=>{if(e.matches)fecharMenu()});
   document.querySelectorAll('table.tabela-resp tbody').forEach(tb=>{rotularTabela(tb);new MutationObserver(()=>rotularTabela(tb)).observe(tb,{childList:true})});
 }
-const titulosTela={dashboard:'Painel',contratos:'Contratos Internos',externos:'Contratos Externos',externoForm:'Contrato Externo',propostas:'Propostas Comerciais',modelo:'Modelo Padrão',configuracoes:'Configurações',editor:'Contrato',aditivos:'Aditivos',aditivoForm:'Aditivo',cadastros:'Cadastros',cadForm:'Cadastro',usuarios:'Usuários e Acessos',usuarioForm:'Usuário'};
+const titulosTela={dashboard:'Painel',contratos:'Contratos Internos',externos:'Contratos Externos',externoForm:'Contrato Externo',propostas:'Propostas Comerciais',modelo:'Modelo Padrão',modelosEmpresa:'Modelos por Empresa',configuracoes:'Configurações',editor:'Contrato',aditivos:'Aditivos',aditivoForm:'Aditivo',cadastros:'Cadastros',cadForm:'Cadastro',usuarios:'Usuários e Acessos',usuarioForm:'Usuário'};
 function abrir(id){
   if($('topbarTitulo'))$('topbarTitulo').textContent=titulosTela[id]||'Partner';
   if(window.innerWidth<1024)window.scrollTo(0,0);
-  let p=id==='cadastros'||id==='cadForm'?'cadastros':id==='usuarioForm'?'usuarios':id==='externos'||id==='externoForm'||id==='aditivos'||id==='aditivoForm'?'contratos':id;
+  let p=id==='modelosEmpresa'?'modelo':id==='cadastros'||id==='cadForm'?'cadastros':id==='usuarioForm'?'usuarios':id==='externos'||id==='externoForm'||id==='aditivos'||id==='aditivoForm'?'contratos':id;
   if(id!=='editor'&&!permitido(p))return toast('Acesso restrito a esta área.');
   document.querySelectorAll('.section').forEach(x=>{x.style.display='none';x.classList.remove('active')});
   $(id).style.display='block';
@@ -1651,6 +1729,7 @@ function abrir(id){
   if(id==='aditivos')renderAditivos();
   if(id==='propostas')abrirPropostas();
   if(id==='configuracoes')aplicarLogoSistema();
+  if(id==='modelosEmpresa')mostrarListaModelosEmpresa();
 }
 
 function tokens(text){let a=[],r=/\[([^\]]+)\]/g,m,last=0;while((m=r.exec(text))){a.push({t:'f',v:text.slice(last,m.index)});a.push({t:'v',v:m[0]});last=r.lastIndex}a.push({t:'f',v:text.slice(last)});return a}
@@ -1681,20 +1760,21 @@ function subclausulasDaClausula(c){
 function modeloSub(sub={},n=1){
   return `<div class="model-sub bg-white border border-slate-200 rounded-xl p-4 space-y-3"><div class="flex flex-wrap items-center gap-2"><span class="sub-num font-bold text-blue-700">${n}.</span><span class="text-xs text-slate-500">Subcláusula</span><button type="button" class="remove-sub text-rose-600 text-xs font-bold ml-auto">Excluir subcláusula</button></div><textarea class="stexto w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" rows="3" placeholder="Texto da subcláusula">${esc(textoSub(sub))}</textarea><div class="model-items space-y-2">${(sub.itens||[]).map(modeloItem).join('')}</div><button type="button" class="add-item text-blue-700 text-xs font-bold">＋ Adicionar item (-)</button></div>`;
 }
-function renumerarModelo(){document.querySelectorAll('.model-clause').forEach((cl,i)=>{let n=numeroClausula(cl.querySelector('.mtitulo').value,i);cl.querySelectorAll('.model-sub').forEach((sub,j)=>sub.querySelector('.sub-num').textContent=`${n}.${j+1}`)})}
+function renumerarModelo(raiz=$('modeloClausulas')){if(!raiz)return;raiz.querySelectorAll('.model-clause').forEach((cl,i)=>{let n=numeroClausula(cl.querySelector('.mtitulo').value,i);cl.querySelectorAll('.model-sub').forEach((sub,j)=>sub.querySelector('.sub-num').textContent=`${n}.${j+1}`)})}
 
-function renderModelo(){
-  $('modeloClausulas').innerHTML=modelo.map(x=>`
+function clausulaEditorHtml(x={titulo:'CLÁUSULA NOVA',texto:''}){return `
     <div class="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-3 model-clause">
       <div class="flex items-center gap-3"><input class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-800 mtitulo" value="${esc(x.titulo)}"><button type="button" class="bg-rose-50 text-rose-600 font-bold px-4 py-2.5 rounded-xl text-xs border border-rose-200 remove-model shrink-0">Excluir</button></div>
       <div class="model-subs space-y-3">${subclausulasDaClausula(x).map((sub,i)=>modeloSub(sub,i+1)).join('')}</div>
       <button type="button" class="add-sub bg-blue-50 text-blue-700 border border-blue-200 rounded-lg px-3 py-2 text-xs font-bold">＋ Adicionar subcláusula</button>
-    </div>`).join('');renumerarModelo();
-}
+    </div>`}
+function renderEditorClausulas(raiz,lista){raiz.innerHTML=(lista||[]).map(clausulaEditorHtml).join('');renumerarModelo(raiz)}
+function editorClausulasValido(raiz){return ![...raiz.querySelectorAll('.model-clause')].some(cl=>!cl.querySelector('.model-sub'))}
+function renderModelo(){renderEditorClausulas($('modeloClausulas'),modelo)}
 function salvarModelo(){
   if(!pode('modelo','editar'))return toast('Você não possui permissão para editar o modelo.');
-  if([...document.querySelectorAll('.model-clause')].some(cl=>!cl.querySelector('.model-sub')))return toast('Cada cláusula precisa ter pelo menos uma subcláusula.');
-  modelo=lerModeloDaTela();
+  if(!editorClausulasValido($('modeloClausulas')))return toast('Cada cláusula precisa ter pelo menos uma subcláusula.');
+  modelo=lerModeloDaTela($('modeloClausulas'));
   save();toast('Modelo padrão atualizado com sucesso.');
 }
 /* ---------- Layout profissional dos documentos (visualização e impressão) ---------- */
@@ -1767,17 +1847,16 @@ function montarDocumentoHtml(o){
 const docParte=(nome,doc)=>esc(nome||'')+(String(doc||'').trim()?` <span style="color:#64748b">— CNPJ/CPF nº ${esc(doc)}</span>`:'');
 const docVigencia=x=>x.inicio||x.fim?`${esc(dataBR(x.inicio)||'—')} a ${esc(dataBR(x.fim)||'—')}`:'';
 const docValor=x=>x.dadosProposta?.valorMensal?esc(x.dadosProposta.valorMensal)+' mensais':(String(x.valor??'').trim()?esc(moeda(x.valor)):'');
-function lerModeloDaTela(){
-  return [...document.querySelectorAll('.model-clause')].map(cl=>({titulo:cl.querySelector('.mtitulo').value,texto:'',subclausulas:[...cl.querySelectorAll('.model-sub')].map(sub=>({texto:sub.querySelector('.stexto').value,itens:[...sub.querySelectorAll('.itexto')].map(el=>el.value.replace(/^\s*-\s*/,''))}))}));
+function lerModeloDaTela(raiz=$('modeloClausulas')){
+  return [...raiz.querySelectorAll('.model-clause')].map(cl=>({titulo:cl.querySelector('.mtitulo').value,texto:'',subclausulas:[...cl.querySelectorAll('.model-sub')].map(sub=>({texto:sub.querySelector('.stexto').value,itens:[...sub.querySelectorAll('.itexto')].map(el=>el.value.replace(/^\s*-\s*/,''))}))}));
 }
 // Visualização do modelo padrão como documento (inclui alterações ainda não salvas); campos [VARIÁVEIS] ficam destacados
-function visualizarModelo(){
-  const lista=document.querySelector('.model-clause')?lerModeloDaTela():modelo;
+function visualizarModelo(lista=$('modeloClausulas').querySelector('.model-clause')?lerModeloDaTela($('modeloClausulas')):modelo,nomeModelo='Modelo padrão'){
   if(!lista.length)return toast('O modelo ainda não possui cláusulas.');
   const marcar=t=>esc(t).replace(/\[([^\]]+)\]/g,'<mark class="var-modelo">[$1]</mark>');
   const exemplo={contratante:'[CONTRATANTE]',docContratante:'[DOC_CONTRATANTE]',enderecoContratante:'[ENDERECO_CONTRATANTE]',contratada:'[CONTRATADA]',docContratada:'[DOC_CONTRATADA]',enderecoContratada:'[ENDERECO_CONTRATADA]'};
   $('preview').innerHTML=montarDocumentoHtml({
-    rotulo:'Modelo padrão',numero:'Contrato nº '+marcar('[NUMERO]'),data:'Pré-visualização',
+    rotulo:esc(nomeModelo),numero:'Contrato nº '+marcar('[NUMERO]'),data:'Pré-visualização',
     titulo:'Instrumento Particular de Contrato',subtitulo:`${lista.length} cláusula(s) · os campos destacados serão preenchidos em cada contrato`,
     resumo:[['Contratante',marcar('[CONTRATANTE]')+' — CNPJ/CPF nº '+marcar('[DOC_CONTRATANTE]')],['Contratada',marcar('[CONTRATADA]')+' — CNPJ/CPF nº '+marcar('[DOC_CONTRATADA]')],['Objeto',marcar('[OBJETO]')],['Valor',marcar('[VALOR]')],['Vigência',marcar('[INICIO]')+' a '+marcar('[FIM]')]],
     abertura:lista.some(clausulaSemNumero)?'':marcar(aberturaPadrao(exemplo)),
@@ -1785,9 +1864,9 @@ function visualizarModelo(){
     fecho:'E, por estarem assim justas e contratadas, as PARTES assinam o presente instrumento, para que produza seus efeitos legais.',
     local:marcar('[CIDADE]')+', '+marcar('[DATA]')+'.',
     assinaturas:[{nome:marcar('[CONTRATANTE]'),papel:'CONTRATANTE',doc:'CNPJ/CPF nº '+marcar('[DOC_CONTRATANTE]')},{nome:marcar('[CONTRATADA]'),papel:'CONTRATADA',doc:'CNPJ/CPF nº '+marcar('[DOC_CONTRATADA]')}],
-    rodape:'Modelo padrão de contrato'
+    rodape:nomeModelo==='Modelo padrão'?'Modelo padrão de contrato':nomeModelo
   });
-  $('overlayTitulo').textContent='Visualização do Modelo Padrão';
+  $('overlayTitulo').textContent=nomeModelo==='Modelo padrão'?'Visualização do Modelo Padrão':'Visualização — '+nomeModelo;
   $('overlay').classList.remove('opacity-0','pointer-events-none');
 }
 
@@ -1852,6 +1931,7 @@ function limpar(){
   ['id','numero','nome','docContratante','docContratada','enderecoContratante','enderecoContratada','telefoneContratante','telefoneContratada','inicio','fim','valor','pagamento','objeto','parcelas','tipoPagamento','foro'].forEach(x=>$(x).value='');
   $('status').value='Minuta';$('parcelas').value='1';$('valorParcela').textContent='R$ 0,00';
   propostaEmEdicao=null;dadosPropostaEditor=null;
+  $('contratoClausulas').innerHTML='';clausulasContrato=[];clausulasAlteradas=false;clausulasSeguemModelo=true;origemClausulasContrato=null;fecharEdicaoTexto(false);
 }
 
 function proximo(){return'CTR-'+String(contratos.reduce((a,x)=>Math.max(a,parseInt(String(x.numero||'').replace(/\D/g,''))||0),0)+1).padStart(4,'0')}
@@ -1861,7 +1941,7 @@ function novo(){
   limpar();
   $('numero').value=proximo();
   preencher();
-  montarClausulas(modelo);
+  montarClausulasContrato();
   montarSignatarios(); atualizarPainelAssinatura();
   $('editorTitulo').textContent='Novo Contrato';
   abrir('editor');
@@ -2515,7 +2595,10 @@ function objetoContrato(){
     partes:{contratante:copiaParte('contratante'),contratada:copiaParte('contratada')},
     assinaturaStatus:formaAssinaturaAtual()==='govbr'?($('govSituacao')?.textContent||'Não iniciado'):($('assinaturaStatus')?.textContent||'Não enviado'),
     autentiqueUrl:$('abrirAutentique')?.dataset.url||'',
-    clausulas:modelo.map(x=>({...x})),
+    clausulas:copiaClausulas(clausulasContrato.length?clausulasContrato:modeloParaContratante($('contratante').value)),
+    clausulasPersonalizadas:clausulasAlteradas,
+    modeloOrigem:clausulasAlteradas?'contrato':(origemClausulasContrato||'padrao'),
+    ...(!clausulasAlteradas&&origemClausulasContrato==='empresa'?{modeloEmpresaId:idContratante($('contratante').value)}:{}),
     ...(propostaEmEdicao?{propostaId:propostaEmEdicao.id,propostaNumero:propostaEmEdicao.numero}:{}),
     ...(dadosPropostaEditor?{dadosProposta:dadosPropostaEditor}:{}),
     formaAssinatura:formaAssinaturaAtual(),
@@ -2529,6 +2612,7 @@ function persistirContrato(){
   if(!$('nome').value.trim()||!$('contratante').value||!$('contratada').value){toast('Preencha o nome, contratante e contratada.');return null}
   if(dataISO($('inicio').value)===null||dataISO($('fim').value)===null){toast('Informe datas válidas no formato dd/mm/aaaa.');return null}
   if(!Number.isInteger(Number($('parcelas').value))||Number($('parcelas').value)<1||Number($('parcelas').value)>360){toast('Informe de 1 a 360 parcelas.');return null}
+  if(editandoTextoClausulas&&!fecharEdicaoTexto(true))return null;
   atualizarPagamento();let o=objetoContrato(),i=contratos.findIndex(x=>x.id===o.id);
   if(i<0)contratos.push(o);else{o={...contratos[i],...o};contratos[i]=o}
   save();$('id').value=o.id;
@@ -2551,7 +2635,11 @@ function editar(id){
   ['contratante','contratada'].forEach(pp=>{const d=cadastroDaParte(pp,x[pp]),q=pp[0].toUpperCase()+pp.slice(1);if(d)[['doc','doc'],['endereco','endereco'],['telefone','telefone']].forEach(([campo,id])=>{if(!$(id+q).value.trim()&&d[campo])$(id+q).value=d[campo]})});
   $('editorTitulo').textContent='Editar Contrato';
   preencher(x);
-  montarClausulas(x.clausulas||modelo,x.vals||[]);
+  // Minuta que não teve o texto alterado acompanha o modelo da empresa (ou o padrão); as demais mantêm as cláusulas gravadas
+  clausulasAlteradas=!!x.clausulasPersonalizadas;
+  clausulasSeguemModelo=!clausulasAlteradas&&(x.status==='Minuta'||!x.clausulas);
+  if(clausulasSeguemModelo)montarClausulasContrato(x.vals||[]);
+  else{clausulasContrato=copiaClausulas(x.clausulas);origemClausulasContrato=clausulasAlteradas?'contrato':(x.modeloOrigem||'gravado');montarClausulas(clausulasContrato,x.vals||[]);atualizarControlesClausulas()}
   montarSignatarios(x.signatarios||[]); atualizarPainelAssinatura(x);
   abrir('editor');
   if(x.autentiqueId&&x.assinaturaStatus!=='Assinado por todos')consultarAutentique(true);
@@ -3109,7 +3197,7 @@ document.addEventListener('click',e=>{
   btn=e.target.closest('.excluir-aditivo');if(btn){excluirAditivo(btn.dataset.id);return;}
   btn=e.target.closest('#addModelo');if(btn){
     if(!pode('modelo','criar'))return toast('Você não possui permissão para criar cláusulas.');
-    $('modeloClausulas').insertAdjacentHTML('beforeend',`<div class="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-3 model-clause"><div class="flex items-center gap-3"><input class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold mtitulo" value="CLÁUSULA NOVA"><button type="button" class="remove-model text-rose-600">Excluir</button></div><div class="model-subs space-y-3">${modeloSub()}</div><button type="button" class="add-sub bg-blue-50 text-blue-700 border border-blue-200 rounded-lg px-3 py-2 text-xs font-bold">＋ Adicionar subcláusula</button></div>`);renumerarModelo();return;
+    $('modeloClausulas').insertAdjacentHTML('beforeend',clausulaEditorHtml());renumerarModelo();return;
   }
   btn=e.target.closest('#salvarModelo');if(btn){salvarModelo();return;}
   btn=e.target.closest('#visualizarModelo');if(btn){visualizarModelo();return;}
@@ -3152,11 +3240,11 @@ document.addEventListener('click',e=>{
     return;
   }
 
-  let sub=e.target.closest('.add-sub');if(sub){sub.closest('.model-clause').querySelector('.model-subs').insertAdjacentHTML('beforeend',modeloSub());renumerarModelo();return;}
+  let sub=e.target.closest('.add-sub');if(sub){sub.closest('.model-clause').querySelector('.model-subs').insertAdjacentHTML('beforeend',modeloSub());renumerarModelo(sub.closest('.editor-clausulas'));return;}
   sub=e.target.closest('.add-item');if(sub){sub.closest('.model-sub').querySelector('.model-items').insertAdjacentHTML('beforeend',modeloItem());return;}
   sub=e.target.closest('.remove-item');if(sub){sub.closest('.model-item').remove();return;}
-  sub=e.target.closest('.remove-sub');if(sub){let cl=sub.closest('.model-clause');if(cl.querySelectorAll('.model-sub').length===1)return toast('Cada cláusula precisa ter pelo menos uma subcláusula.');sub.closest('.model-sub').remove();renumerarModelo();return;}
-  let b=e.target.closest('.remove-model');if(b){if(!pode('modelo','excluir'))return toast('Você não possui permissão para excluir cláusulas.');b.closest('.model-clause').remove();renumerarModelo();return;}
+  sub=e.target.closest('.remove-sub');if(sub){let cl=sub.closest('.model-clause'),raiz=sub.closest('.editor-clausulas');if(cl.querySelectorAll('.model-sub').length===1)return toast('Cada cláusula precisa ter pelo menos uma subcláusula.');sub.closest('.model-sub').remove();renumerarModelo(raiz);return;}
+  let b=e.target.closest('.remove-model');if(b){let raiz=b.closest('.editor-clausulas');if(raiz?.id==='contratoClausulasEdicao'?!pode('contratos',$('id').value?'editar':'criar'):!pode('modelo','excluir'))return toast('Você não possui permissão para excluir cláusulas.');b.closest('.model-clause').remove();renumerarModelo(raiz);return;}
   let v=e.target.closest('.view');if(v){visualizar(v.dataset.id);return;}
   let ed=e.target.closest('.edit');if(ed){editar(ed.dataset.id);return;}
   let de=e.target.closest('.delete-contract');if(de){excluir(de.dataset.id);return;}
@@ -3239,8 +3327,7 @@ $('busca').addEventListener('input',render);
 $('extBusca').addEventListener('input',renderExternos);
 $('extArquivo').addEventListener('change',escolherExterno);
 $('contratoClausulas').addEventListener('input',e=>{if(e.target.matches('.variable'))colorirVariavel(e.target)});
-$('modeloClausulas').addEventListener('input',e=>{if(e.target.matches('.mtitulo'))renumerarModelo()});
-$('contratante').addEventListener('change',()=>{carregarParte('contratante');sincronizarSignatarios('Contratante')});
+$('contratante').addEventListener('change',()=>{carregarParte('contratante');sincronizarSignatarios('Contratante');if(clausulasSeguemModelo&&!clausulasAlteradas&&!editandoTextoClausulas)montarClausulasContrato();else atualizarControlesClausulas()});
 $('contratada').addEventListener('change',()=>{carregarParte('contratada');sincronizarSignatarios('Contratada')});
 $('signatarios').addEventListener('change',e=>{if(e.target.matches('.sig-papel'))completarSignatario(e.target.closest('.signatario'),true)});
 ['nome','numero','tipo','docContratante','docContratada','enderecoContratante','enderecoContratada','telefoneContratante','telefoneContratada','inicio','fim','objeto','foro'].forEach(id=>$(id).addEventListener('input',atualizarClausulas));
@@ -3547,7 +3634,7 @@ function gerarContratoDaProposta(id,forma){
   const h=p.hospedagem;
   $('objeto').value=`Licenciamento de uso, na modalidade SaaS (software como serviço), do sistema ${sistema}, pelo prazo de ${Number(p.prazoMeses)||12} meses, contemplando os seguintes módulos: ${listaMods}${h&&h.valor?', incluindo hospedagem':''}, conforme Proposta Comercial nº ${num} de ${dataBR(p.data)}${p.aceite?`, aceita eletronicamente por ${p.aceite.nome} em ${new Date(p.aceite.dataHora).toLocaleString('pt-BR')}`:''}.${forma==='avista'?' Pagamento à vista com 10% de desconto.':''}${p.condicao?' Observação: '+p.condicao:''}`;
   if(emp.cidade&&!$('foro').value)$('foro').value='Comarca de '+emp.cidade;
-  montarClausulas(modelo);
+  montarClausulasContrato();
   atualizarPagamento();
   montarSignatarios([{papel:'Contratante',nome:rc?.parte.nome||'',email:rc?.parte.email||''},{papel:'Contratada',nome:emp.representante||rd?.parte.nome||'',email:emp.email||rd?.parte.email||''}]);
   $('editorTitulo').textContent=`Novo Contrato — Proposta nº ${num}`;
@@ -3567,6 +3654,155 @@ document.addEventListener('click',e=>{
   b=e.target.closest('.prop-abrir-contrato');if(b){fecharPropostaModal();editar(b.dataset.id);return}
 });
 /* =================== FIM PROPOSTAS COMERCIAIS =================== */
+
+/* =================== MODELOS POR EMPRESA =================== */
+let clausulasContrato=[],clausulasAlteradas=false,clausulasSeguemModelo=true,origemClausulasContrato=null,editandoTextoClausulas=false,valsAntesEdicao=null;
+const copiaClausulas=l=>JSON.parse(JSON.stringify(l||[]));
+function idContratante(nome){const c=(cad.contratantes||[]).find(x=>x.nome===nome);return c?String(c.id):null}
+function modeloDaEmpresa(nome){const id=idContratante(nome);return id&&modelosEmpresa[id]?.itens?.length?modelosEmpresa[id]:null}
+function modeloParaContratante(nome){return modeloDaEmpresa(nome)?.itens||modelo}
+function nomeEmpresaModelo(m){return (cad.contratantes||[]).find(c=>String(c.id)===String(m.contratanteId))?.nome||m.empresa||'Empresa removida'}
+// valores já digitados nos campos variáveis, juntos, para não perdê-los quando as cláusulas mudam
+function valsPlanos(lista=values()){const o={};(lista||[]).forEach(v=>Object.entries(v||{}).forEach(([k,x])=>{if(String(x??'').trim()||!(k in o))o[k]=x}));return o}
+function valsParaLista(lista,vals){return Array.isArray(vals)&&vals.length&&!Array.isArray(vals[0])?(()=>{const m=valsPlanos(vals);return lista.map(()=>m)})():lista.map(()=>vals||{})}
+function montarClausulasContrato(vals){
+  const nome=$('contratante').value,me=modeloDaEmpresa(nome);
+  const guardados=vals??(document.querySelector('#contratoClausulas .variable')?values():[]);
+  clausulasContrato=copiaClausulas(me?me.itens:modelo);origemClausulasContrato=me?'empresa':'padrao';
+  montarClausulas(clausulasContrato,valsParaLista(clausulasContrato,guardados));
+  atualizarControlesClausulas();
+}
+function atualizarControlesClausulas(){
+  const minuta=$('status').value==='Minuta',nome=$('contratante').value;
+  const podeEditar=pode('contratos',$('id').value?'editar':'criar');
+  const o=$('origemClausulas');
+  if(o){
+    let t='Usando o Modelo Padrão',c='bg-slate-100 text-slate-600 border-slate-200';
+    if(clausulasAlteradas){t='Texto das cláusulas alterado neste contrato';c='bg-amber-50 text-amber-800 border-amber-200'}
+    else if(origemClausulasContrato==='empresa'){t='Usando o modelo da empresa '+nome;c='bg-emerald-50 text-emerald-800 border-emerald-200'}
+    else if(origemClausulasContrato==='gravado'||origemClausulasContrato==='contrato'){t='Cláusulas gravadas no contrato';c='bg-slate-100 text-slate-600 border-slate-200'}
+    o.textContent=t;o.className='inline-block mt-2 text-xs font-semibold rounded-full px-3 py-1 border '+c;
+  }
+  $('editarTextoClausulas').classList.toggle('hidden',!(minuta&&podeEditar));
+  $('editarTextoClausulas').textContent=editandoTextoClausulas?'✓ Concluir edição do texto':'✎ Editar texto das cláusulas';
+  $('salvarModeloEmpresa').classList.toggle('hidden',!(minuta&&nome&&(clausulasAlteradas||editandoTextoClausulas)&&pode('modelo','editar')));
+  $('clausulasAjuda').textContent=editandoTextoClausulas?'Altere o texto das cláusulas. Os campos entre colchetes continuam variáveis.':'Preencha os campos variáveis detectados no modelo.';
+}
+function abrirEdicaoTexto(){
+  if($('status').value!=='Minuta')return toast('O texto das cláusulas só pode ser alterado enquanto o contrato está como Minuta.');
+  if(!pode('contratos',$('id').value?'editar':'criar'))return toast('Você não possui permissão para alterar este contrato.');
+  valsAntesEdicao=values();
+  renderEditorClausulas($('contratoClausulasEdicao'),clausulasContrato);
+  $('contratoClausulas').classList.add('hidden');$('contratoClausulasEdicaoBox').classList.remove('hidden');
+  editandoTextoClausulas=true;atualizarControlesClausulas();
+}
+// aplicar=true: lê o texto editado e volta para o preenchimento dos campos
+function fecharEdicaoTexto(aplicar=true){
+  if(!editandoTextoClausulas){$('contratoClausulasEdicaoBox')?.classList.add('hidden');$('contratoClausulas')?.classList.remove('hidden');return true}
+  const raiz=$('contratoClausulasEdicao');
+  if(aplicar){
+    if(!editorClausulasValido(raiz)){toast('Cada cláusula precisa ter pelo menos uma subcláusula.');return false}
+    const nova=lerModeloDaTela(raiz);
+    if(!nova.length){toast('O contrato precisa ter pelo menos uma cláusula.');return false}
+    if(JSON.stringify(nova)!==JSON.stringify(lerModeloDaTelaDe(clausulasContrato))){clausulasContrato=nova;clausulasAlteradas=true;clausulasSeguemModelo=false}
+    montarClausulas(clausulasContrato,valsParaLista(clausulasContrato,valsAntesEdicao||[]));
+  }
+  raiz.innerHTML='';editandoTextoClausulas=false;valsAntesEdicao=null;
+  $('contratoClausulasEdicaoBox').classList.add('hidden');$('contratoClausulas').classList.remove('hidden');
+  atualizarControlesClausulas();
+  return true;
+}
+// normaliza uma lista de cláusulas no mesmo formato que o editor devolve (para comparar se houve alteração)
+function lerModeloDaTelaDe(lista){const d=document.createElement('div');renderEditorClausulas(d,lista);return lerModeloDaTela(d)}
+function salvarComoModeloDaEmpresa(){
+  if(!pode('modelo','editar'))return toast('Você não possui permissão para editar modelos.');
+  if($('status').value!=='Minuta')return toast('Só é possível salvar o modelo a partir de um contrato em Minuta.');
+  const nome=$('contratante').value,id=idContratante(nome);
+  if(!nome)return toast('Selecione o contratante.');
+  if(!id)return toast('Este contratante não está cadastrado em Contratantes.');
+  if(editandoTextoClausulas&&!fecharEdicaoTexto(true))return;
+  if(!clausulasAlteradas)return toast('O texto das cláusulas não foi alterado neste contrato.');
+  const existe=!!modelosEmpresa[id];
+  if(!confirm(`${existe?'Substituir o modelo atual':'Criar um modelo'} da empresa "${nome}" com as cláusulas deste contrato?\n\nOs próximos contratos desta empresa usarão este texto. Os campos entre colchetes continuam variáveis, e os contratos já existentes não são alterados.`))return;
+  modelosEmpresa[id]={contratanteId:id,empresa:nome,itens:copiaClausulas(clausulasContrato),atualizadoEm:Date.now(),atualizadoPor:atual?.nome||'',origem:'Contrato '+($('numero').value||'')};
+  clausulasAlteradas=false;clausulasSeguemModelo=true;origemClausulasContrato='empresa';
+  save();atualizarControlesClausulas();
+  toast(`Modelo da empresa ${nome} ${existe?'atualizado':'criado'}. Salve o contrato para gravar as demais alterações.`);
+}
+
+// ----- Tela "Modelos por Empresa" -----
+let modeloEmpresaEditando=null; // id do contratante em edição; '' = novo
+function mostrarListaModelosEmpresa(){
+  modeloEmpresaEditando=null;
+  $('meLista').classList.remove('hidden');$('meEditor').classList.add('hidden');
+  $('meAcoesLista').classList.remove('hidden');$('meAcoesEditor').classList.add('hidden');
+  $('meTitulo').textContent='Modelos por Empresa';
+  $('novoModeloEmpresa').style.display=pode('modelo','criar')?'':'none';
+  renderModelosEmpresa();
+}
+function renderModelosEmpresa(){
+  const q=($('meBusca').value||'').trim().toLowerCase();
+  const lista=Object.values(modelosEmpresa).map(m=>({...m,nome:nomeEmpresaModelo(m)})).filter(m=>!q||m.nome.toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const btn='px-3 py-1.5 rounded-lg text-xs font-bold border';
+  $('meTabela').innerHTML=lista.length?lista.map(m=>`<tr class="hover:bg-slate-50">
+    <td class="px-6 py-4 font-semibold text-slate-800">${esc(m.nome)}</td>
+    <td class="px-6 py-4 text-slate-600">${m.itens.length}</td>
+    <td class="px-6 py-4 text-slate-600">${m.atualizadoEm?new Date(m.atualizadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—'}${m.atualizadoPor?`<div class="text-xs text-slate-400">${esc(m.atualizadoPor)}</div>`:''}</td>
+    <td class="px-6 py-4 text-slate-600">${esc(m.origem||'Cadastro manual')}</td>
+    <td class="px-6 py-4 text-right whitespace-nowrap space-x-1">
+      <button type="button" class="me-ver ${btn} bg-white text-slate-700 border-slate-300" data-id="${esc(m.contratanteId)}">Visualizar</button>
+      ${pode('modelo','editar')?`<button type="button" class="me-editar ${btn} bg-blue-50 text-blue-700 border-blue-200" data-id="${esc(m.contratanteId)}">Editar</button>`:''}
+      ${pode('modelo','excluir')?`<button type="button" class="me-excluir ${btn} bg-rose-50 text-rose-700 border-rose-200" data-id="${esc(m.contratanteId)}">Excluir</button>`:''}
+    </td></tr>`).join(''):`<tr><td colspan="5" class="px-6 py-10 text-center text-slate-500">${q?'Nenhuma empresa encontrada.':'Nenhuma empresa possui modelo próprio ainda. Todas usam o Modelo Padrão.<br><span class="text-xs">Crie um modelo aqui ou, em um contrato em Minuta, altere o texto das cláusulas e use “Salvar como modelo desta empresa”.</span>'}</td></tr>`;
+}
+function abrirEditorModeloEmpresa(id){
+  modeloEmpresaEditando=id||'';
+  const m=id?modelosEmpresa[id]:null;
+  const livres=(cad.contratantes||[]).filter(c=>id?String(c.id)===String(id):!modelosEmpresa[String(c.id)]);
+  if(!id&&!livres.length)return toast((cad.contratantes||[]).length?'Todas as empresas cadastradas já possuem modelo próprio.':'Cadastre primeiro a empresa em Cadastros Base → Contratantes.');
+  $('meEmpresa').innerHTML=(id?'':'<option value="">Selecione a empresa...</option>')+(id&&!livres.length?`<option value="${esc(id)}">${esc(m.empresa||'Empresa removida')}</option>`:'')+livres.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
+  $('meEmpresa').disabled=!!id;
+  renderEditorClausulas($('meClausulas'),m?m.itens:modelo);
+  $('meTitulo').textContent=id?'Modelo da empresa '+nomeEmpresaModelo(m):'Novo modelo de empresa';
+  $('meLista').classList.add('hidden');$('meEditor').classList.remove('hidden');
+  $('meAcoesLista').classList.add('hidden');$('meAcoesEditor').classList.remove('hidden');
+}
+function salvarModeloEmpresaTela(){
+  if(!pode('modelo',modeloEmpresaEditando?'editar':'criar'))return toast('Você não possui permissão para salvar modelos.');
+  const id=modeloEmpresaEditando||$('meEmpresa').value;
+  if(!id)return toast('Selecione a empresa.');
+  const raiz=$('meClausulas');
+  if(!editorClausulasValido(raiz))return toast('Cada cláusula precisa ter pelo menos uma subcláusula.');
+  const itens=lerModeloDaTela(raiz);
+  if(!itens.length)return toast('O modelo precisa ter pelo menos uma cláusula.');
+  const nome=(cad.contratantes||[]).find(c=>String(c.id)===String(id))?.nome||modelosEmpresa[id]?.empresa||'';
+  modelosEmpresa[id]={...(modelosEmpresa[id]||{origem:'Cadastro manual'}),contratanteId:String(id),empresa:nome,itens,atualizadoEm:Date.now(),atualizadoPor:atual?.nome||''};
+  save();toast(`Modelo da empresa ${nome} salvo com sucesso.`);
+  mostrarListaModelosEmpresa();
+}
+function excluirModeloEmpresa(id){
+  if(!pode('modelo','excluir'))return toast('Você não possui permissão para excluir modelos.');
+  const m=modelosEmpresa[id];if(!m)return;
+  if(!confirm(`Excluir o modelo da empresa "${nomeEmpresaModelo(m)}"?\n\nOs próximos contratos desta empresa voltarão a usar o Modelo Padrão. Os contratos já existentes não são alterados.`))return;
+  delete modelosEmpresa[id];save();renderModelosEmpresa();toast('Modelo da empresa excluído.');
+}
+$('meBusca').addEventListener('input',renderModelosEmpresa);
+$('status').addEventListener('change',()=>{if($('status').value!=='Minuta'&&editandoTextoClausulas)fecharEdicaoTexto(true);atualizarControlesClausulas()});
+document.addEventListener('input',e=>{if(e.target.matches('.editor-clausulas .mtitulo'))renumerarModelo(e.target.closest('.editor-clausulas'))});
+document.addEventListener('click',e=>{
+  let b=e.target.closest('#novoModeloEmpresa');if(b){if(!pode('modelo','criar'))return toast('Você não possui permissão para criar modelos.');abrirEditorModeloEmpresa('');return}
+  b=e.target.closest('.me-editar');if(b){abrirEditorModeloEmpresa(b.dataset.id);return}
+  b=e.target.closest('.me-ver');if(b){const m=modelosEmpresa[b.dataset.id];if(m)visualizarModelo(m.itens,'Modelo da empresa '+nomeEmpresaModelo(m));return}
+  b=e.target.closest('.me-excluir');if(b){excluirModeloEmpresa(b.dataset.id);return}
+  b=e.target.closest('#meVoltar');if(b){mostrarListaModelosEmpresa();return}
+  b=e.target.closest('#meSalvar');if(b){salvarModeloEmpresaTela();return}
+  b=e.target.closest('#meVisualizar');if(b){const raiz=$('meClausulas'),l=lerModeloDaTela(raiz);if(!l.length)return toast('O modelo ainda não possui cláusulas.');const id=modeloEmpresaEditando||$('meEmpresa').value;const nome=(cad.contratantes||[]).find(c=>String(c.id)===String(id))?.nome;visualizarModelo(l,nome?'Modelo da empresa '+nome:'Modelo da empresa');return}
+  b=e.target.closest('#meCopiarPadrao');if(b){if(confirm('Substituir as cláusulas na tela pelo Modelo Padrão atual?'))renderEditorClausulas($('meClausulas'),modelo);return}
+  b=e.target.closest('.add-clausula-editor');if(b){const raiz=b.parentElement.querySelector('.editor-clausulas');raiz.insertAdjacentHTML('beforeend',clausulaEditorHtml());renumerarModelo(raiz);raiz.lastElementChild.querySelector('.mtitulo').select();return}
+  b=e.target.closest('#editarTextoClausulas');if(b){editandoTextoClausulas?fecharEdicaoTexto(true):abrirEdicaoTexto();return}
+  b=e.target.closest('#salvarModeloEmpresa');if(b){salvarComoModeloDaEmpresa();return}
+});
+/* =================== FIM MODELOS POR EMPRESA =================== */
 
 renderModelo();
 setInterval(()=>{if(atual)encerrarPorExpiracao();},60000);
