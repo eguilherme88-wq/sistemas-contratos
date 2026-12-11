@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Minuta para análise | Partner</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+  :root{--azul:#2563eb;--marinho:#1e3a5f;--texto:#0f172a;--suave:#64748b;--borda:#e2e8f0;--verde:#059669;--vermelho:#be123c}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f1f5f9;color:var(--texto);line-height:1.55}
+  header.topo{background:#0f172a;color:#fff;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  header.topo b{font-size:18px;letter-spacing:.3px}
+  header.topo small{display:block;font-size:12px;color:#94a3b8}
+  .selo{font-size:12px;font-weight:700;border-radius:999px;padding:5px 12px;white-space:nowrap}
+  .selo.aguardando{background:#e0f2fe;color:#075985}.selo.duvidas{background:#ffe4e6;color:#9f1239}.selo.aprovada{background:#d1fae5;color:#065f46}
+  main{max-width:860px;margin:28px auto;padding:0 16px}
+  .card{background:#fff;border:1px solid var(--borda);border-radius:16px;padding:28px;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:18px}
+  .cab{display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:2px solid var(--marinho);padding-bottom:14px;margin-bottom:22px}
+  .cab img{max-width:180px;max-height:60px;object-fit:contain}
+  .cab .info{text-align:right;font-size:12px;color:var(--suave)}
+  .cab .info b{display:block;color:var(--marinho);font-size:15px}
+  h1{font-size:19px;text-align:center;text-transform:uppercase;letter-spacing:.06em;margin:0 0 18px}
+  table.resumo{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:20px}
+  table.resumo th{width:28%;text-align:left;background:#f1f5f9;padding:8px 10px;border:1px solid #cbd5e1;vertical-align:top}
+  table.resumo td{padding:8px 10px;border:1px solid #cbd5e1}
+  .doc{font-family:Georgia,"Times New Roman",serif;font-size:15.5px}
+  .par{text-align:justify;white-space:pre-line;margin:0 0 12px}
+  .clausula{border:1px solid var(--borda);border-radius:14px;padding:18px 18px 14px;margin:16px 0;background:#fff}
+  .clausula h2{font-family:system-ui,sans-serif;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--marinho);margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #cbd5e1}
+  .sub{display:flex;gap:10px;margin:0 0 8px;text-align:justify}
+  .sub .num{flex:0 0 2.6em;font-weight:700;color:var(--marinho)}
+  .sub p{margin:0;white-space:pre-line}
+  .item{margin:4px 0 0 1.2em;white-space:pre-line}
+  .obs{margin-top:12px;font-family:system-ui,sans-serif}
+  .obs label{display:block;font-size:12px;font-weight:700;color:var(--suave);margin-bottom:4px}
+  textarea,input{width:100%;font:inherit;font-family:system-ui,sans-serif;font-size:14px;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;background:#f8fafc}
+  textarea:focus,input:focus{outline:2px solid #bfdbfe;background:#fff}
+  .anterior{font-family:system-ui,sans-serif;font-size:13px;background:#f8fafc;border-left:3px solid #94a3b8;border-radius:8px;padding:8px 12px;margin-top:10px}
+  .anterior .resp{margin-top:6px;border-top:1px dashed #cbd5e1;padding-top:6px;color:#065f46}
+  .lido{font-family:system-ui,sans-serif;font-size:13px;background:#fff1f2;border:1px solid #fecdd3;border-radius:8px;padding:8px 12px;margin-top:10px;white-space:pre-line}
+  .acoes{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;margin-top:16px}
+  .btn{border:0;border-radius:12px;padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer;color:#fff}
+  .btn.aprovar{background:var(--verde)}.btn.duvidas{background:var(--vermelho)}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .aviso{border-radius:12px;padding:14px 16px;font-size:15px;margin-bottom:18px}
+  .aviso.info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a}
+  .aviso.ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
+  .aviso.duv{background:#fff1f2;border:1px solid #fecdd3;color:#9f1239}
+  .erro{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:14px}
+  footer{text-align:center;color:var(--suave);font-size:12px;margin:24px 0 40px}
+  @media (max-width:640px){.card{padding:18px}.cab{flex-direction:column;align-items:flex-start}.cab .info{text-align:left}.btn{width:100%}}
+</style>
+</head>
+<body>
+<header class="topo"><div><b>Partner</b><small>análise de minuta de contrato</small></div><span id="selo"></span></header>
+<main>
+  <div id="conteudo"><div class="card"><p>Carregando a minuta...</p></div></div>
+  <footer>Página de análise da minuta. As observações enviadas ficam registradas para a equipe responsável pelo contrato.</footer>
+</main>
+<script>
+const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+const $=id=>document.getElementById(id);
+const caixa=$('conteudo');
+const erro=t=>{caixa.innerHTML=`<div class="card"><div class="erro">${esc(t)}</div></div>`};
+const quando=v=>{const d=v?.toDate?v.toDate():(v?new Date(v):null);return d?d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''};
+firebase.initializeApp({
+  apiKey:"AIzaSyCn8SJJ6li06ZDJdXQTI_gS5vLCph5RN4o",
+  authDomain:"partner-contratos.firebaseapp.com",
+  projectId:"partner-contratos",
+  storageBucket:"partner-contratos.firebasestorage.app",
+  messagingSenderId:"695130651026",
+  appId:"1:695130651026:web:5f5ce905e3dae38354e94b"
+});
+const db=firebase.firestore();
+const token=new URLSearchParams(location.search).get('r')||'';
+const ref=db.collection('revisoesMinuta').doc(token);
+let info=null;
+const RASCUNHO='partnerMinuta_'+token;
+
+async function carregar(){
+  if(!/^[0-9a-f]{64}$/.test(token))return erro('Link inválido. Confira se o endereço foi copiado inteiro.');
+  try{const s=await ref.get();if(!s.exists)return erro('Este link não existe mais. Peça um novo link a quem enviou a minuta.');info=s.data()}
+  catch(e){return erro(/permission/i.test(e.code||e.message)?'Este link expirou ou foi desativado. Peça um novo link a quem enviou a minuta.':'Não foi possível carregar a minuta. Verifique sua conexão e tente de novo.')}
+  mostrar();
+}
+// dúvidas e respostas da versão anterior, por título da cláusula
+function anteriores(){
+  const h=(info.historico||[]).slice(-1)[0];if(!h)return {porTitulo:{},h:null};
+  const porTitulo={};(h.comentarios||[]).forEach(c=>(porTitulo[c.titulo]=porTitulo[c.titulo]||[]).push(c));
+  return {porTitulo,h};
+}
+function mostrar(){
+  const st=info.status,aberto=st==='aguardando'&&(!info.expiraEm?.toDate||info.expiraEm.toDate()>new Date());
+  $('selo').innerHTML=`<span class="selo ${st}">${{aguardando:'Aguardando sua análise',duvidas:'Dúvidas enviadas',aprovada:'Minuta aprovada'}[st]||''}${info.rodada>1?' · versão '+info.rodada:''}</span>`;
+  let rasc={};try{rasc=JSON.parse(localStorage.getItem(RASCUNHO)||'{}')}catch(e){}
+  const {porTitulo,h}=anteriores();
+  const com=info.comentarios||{};
+  let topo='';
+  if(st==='aguardando')topo=`<div class="aviso info">Leia a minuta com atenção. Se tiver alguma observação ou dúvida, escreva no campo abaixo da cláusula. No final da página, clique em <b>Minuta aprovada</b> ou em <b>Enviar dúvidas</b>.${info.rodada>1?' <br>Esta é a <b>versão '+info.rodada+'</b>: suas dúvidas anteriores e as respostas da equipe aparecem junto de cada cláusula.':''}${info.expiraEm?.toDate?' <br><small>Link disponível até '+info.expiraEm.toDate().toLocaleDateString('pt-BR')+'.</small>':''}</div>`;
+  if(st==='duvidas')topo=`<div class="aviso duv"><b>Suas dúvidas foram enviadas</b> em ${esc(quando(info.respondidoEm))}${info.respondidoPor?' por '+esc(info.respondidoPor):''}. A equipe vai analisar e enviar uma nova versão por este mesmo link.</div>`;
+  if(st==='aprovada')topo=`<div class="aviso ok"><b>✔ Minuta aprovada</b> em ${esc(quando(info.respondidoEm))}${info.respondidoPor?' por '+esc(info.respondidoPor):''}. Obrigado! A equipe seguirá com a assinatura do contrato.</div>`;
+  if(st==='aguardando'&&!aberto)topo=`<div class="aviso duv">Este link expirou. Peça um novo link a quem enviou a minuta.</div>`;
+
+  const clausulas=(info.clausulas||[]).map((c,i)=>{
+    const ant=(porTitulo[c.titulo]||[]).map(a=>`<div class="anterior"><b>Sua dúvida na versão ${h.rodada}:</b> ${esc(a.texto)}${a.resposta?`<div class="resp"><b>Resposta da equipe:</b> ${esc(a.resposta)}</div>`:''}</div>`).join('');
+    const corpo=c.semNumero?c.subs.map(s=>`<p class="par">${esc(s.texto)}</p>${(s.itens||[]).map(it=>`<p class="item">– ${esc(it)}</p>`).join('')}`).join('')
+      :c.subs.map(s=>`<div class="sub"><span class="num">${esc(s.num)}</span><div><p>${esc(s.texto)}</p>${(s.itens||[]).map(it=>`<p class="item">– ${esc(it)}</p>`).join('')}</div></div>`).join('');
+    const campo=aberto?`<div class="obs"><label for="obs${i}">Observação / dúvida sobre esta cláusula</label><textarea id="obs${i}" class="obs-campo" data-i="${i}" rows="2" placeholder="Opcional">${esc(rasc[i]||'')}</textarea></div>`
+      :(String(com[i]||'').trim()?`<div class="lido"><b>Sua observação:</b> ${esc(com[i])}</div>`:'');
+    return `<section class="clausula"><h2>${esc(c.titulo)}</h2>${corpo}${ant}${campo}</section>`;
+  }).join('');
+  const geralAnt=h&&(h.comentarioGeral||h.respostaGeral)?`<div class="anterior"><b>Sua observação geral na versão ${h.rodada}:</b> ${esc(h.comentarioGeral||'—')}${h.respostaGeral?`<div class="resp"><b>Resposta da equipe:</b> ${esc(h.respostaGeral)}</div>`:''}</div>`:'';
+  const rodape=aberto?`<div class="card">
+      <div class="obs" style="margin-top:0"><label for="obsGeral">Observação geral (opcional)</label><textarea id="obsGeral" rows="3">${esc(rasc.geral||'')}</textarea></div>
+      ${geralAnt}
+      <div class="obs"><label for="nomeResp">Seu nome *</label><input id="nomeResp" autocomplete="name" value="${esc(rasc.nome||info.destinatario||'')}"></div>
+      <div class="acoes"><button class="btn duvidas" id="btnDuvidas">↩ Enviar dúvidas</button><button class="btn aprovar" id="btnAprovar">✔ Minuta aprovada</button></div>
+    </div>`:(String(info.comentarioGeral||'').trim()?`<div class="card"><div class="lido" style="margin:0"><b>Sua observação geral:</b> ${esc(info.comentarioGeral)}</div></div>`:'');
+  caixa.innerHTML=`${topo}<div class="card">
+    <div class="cab">${info.logo?`<img src="${info.logo}" alt="Logomarca">`:`<b style="color:var(--marinho)">${esc(info.contratada)}</b>`}<div class="info">Minuta para análise<b>Contrato nº ${esc(info.numero)}</b>${info.rodada>1?'Versão '+info.rodada:''}</div></div>
+    <h1>${esc(info.titulo||'Instrumento particular de contrato')}</h1>
+    ${(info.resumo||[]).length?`<table class="resumo"><tbody>${info.resumo.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`:''}
+    <div class="doc">${info.abertura?`<p class="par">${esc(info.abertura)}</p>`:''}${clausulas}</div>
+  </div>${rodape}`;
+  if(aberto){
+    caixa.addEventListener('input',guardarRascunho);
+    $('btnAprovar').addEventListener('click',()=>responder('aprovada'));
+    $('btnDuvidas').addEventListener('click',()=>responder('duvidas'));
+  }
+}
+function lerCampos(){
+  const comentarios={};document.querySelectorAll('.obs-campo').forEach(t=>{if(t.value.trim())comentarios[t.dataset.i]=t.value.trim().slice(0,4000)});
+  return {comentarios,geral:($('obsGeral')?.value||'').trim().slice(0,4000),nome:($('nomeResp')?.value||'').trim()};
+}
+function guardarRascunho(){const c=lerCampos();try{localStorage.setItem(RASCUNHO,JSON.stringify({...c.comentarios,geral:c.geral,nome:c.nome}))}catch(e){}}
+async function responder(status){
+  const c=lerCampos(),qtd=Object.keys(c.comentarios).length;
+  if(c.nome.length<2){alert('Informe seu nome antes de enviar.');$('nomeResp').focus();return}
+  if(status==='duvidas'&&!qtd&&!c.geral){alert('Escreva sua observação ou dúvida no campo abaixo da cláusula (ou na observação geral) antes de enviar.');return}
+  if(status==='aprovada'&&!confirm(qtd||c.geral?'Você escreveu observações. Deseja mesmo APROVAR a minuta? As observações serão enviadas junto com a aprovação.':'Confirmar a aprovação da minuta?'))return;
+  if(status==='duvidas'&&!confirm(`Enviar ${qtd+(c.geral?1:0)} observação(ões)/dúvida(s) para a equipe?`))return;
+  document.querySelectorAll('.btn').forEach(b=>b.disabled=true);
+  try{
+    await ref.update({status,comentarios:c.comentarios,comentarioGeral:c.geral,respondidoPor:c.nome.slice(0,120),respondidoEm:firebase.firestore.FieldValue.serverTimestamp()});
+    try{localStorage.removeItem(RASCUNHO)}catch(e){}
+    window.scrollTo(0,0);await carregar();
+  }catch(e){
+    document.querySelectorAll('.btn').forEach(b=>b.disabled=false);
+    alert(/permission/i.test(e.code||e.message)?'Não foi possível enviar: esta versão da minuta já foi respondida ou o link expirou. Atualize a página.':'Não foi possível enviar. Verifique sua conexão e tente novamente.');
+  }
+}
+carregar();
+</script>
+</body>
+</html>
