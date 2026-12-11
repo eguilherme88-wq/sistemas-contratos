@@ -4057,8 +4057,13 @@ function servidorFacial(){try{return (localStorage.getItem('autentiqueEndpoint')
 async function facialDisponivelNoAparelho(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
 async function chamarFacial(rota,corpo,idToken){
   const base=servidorFacial();if(!base)throw new Error('Servidor de integração não configurado.');
-  let r;try{r=await fetch(base+rota,{method:'POST',headers:{'Content-Type':'application/json',...(idToken?{Authorization:'Bearer '+idToken}:{})},body:JSON.stringify(corpo||{})})}
-  catch(e){throw new Error('Não foi possível falar com o servidor de integração. Verifique a internet.')}
+  const corpoJson=JSON.stringify(corpo||{}),etapa=rota.replace('/passkey/','');
+  let r,ultimo;
+  for(let tentativa=0;tentativa<2&&!r;tentativa++){ // uma nova tentativa automática se a conexão cair
+    try{r=await fetch(base+rota,{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json',...(idToken?{Authorization:'Bearer '+idToken}:{})},body:corpoJson})}
+    catch(e){ultimo=e;await new Promise(ok=>setTimeout(ok,800))}
+  }
+  if(!r)throw new Error(`Não foi possível falar com o servidor de integração (etapa ${etapa}: ${ultimo?.message||ultimo}). Verifique a internet e tente de novo.`);
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.erro||('Servidor respondeu '+r.status));return d;
 }
 function nomeAparelho(){
