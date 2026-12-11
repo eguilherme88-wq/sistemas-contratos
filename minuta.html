@@ -124,7 +124,7 @@ function mostrar(){
   caixa.innerHTML=`${topo}<div class="card">
     <div class="cab">${info.logo?`<img src="${info.logo}" alt="Logomarca">`:`<b style="color:var(--marinho)">${esc(info.contratada)}</b>`}<div class="info">Minuta para análise<b>Contrato nº ${esc(info.numero)}</b>${info.rodada>1?'Versão '+info.rodada:''}</div></div>
     <h1>${esc(info.titulo||'Instrumento particular de contrato')}</h1>
-    ${(info.resumo||[]).length?`<table class="resumo"><tbody>${info.resumo.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`:''}
+    ${(info.resumo||[]).length?`<table class="resumo"><tbody>${info.resumo.map(r=>Array.isArray(r)?r:[r.rotulo,r.valor]).map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`:''}
     <div class="doc">${info.abertura?`<p class="par">${esc(info.abertura)}</p>`:''}${clausulas}</div>
   </div>${rodape}`;
   if(aberto){

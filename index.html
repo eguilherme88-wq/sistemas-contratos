@@ -3894,7 +3894,7 @@ function documentoRevisao(c){
   const logo=obterLogoRelatorio();
   return {
     contratoId:c.id,numero:c.numero||'',nome:c.nome||'',titulo:tituloContrato(c),contratante:c.contratante||'',contratada:c.contratada||'',
-    resumo:[['Contratante',parte(c.contratante,c.docContratante)],['Contratada',parte(c.contratada,c.docContratada)],['Objeto',c.dadosProposta?.sistema||c.nome||''],['Valor',valor],['Vigência',c.inicio||c.fim?`${dataBR(c.inicio)||'—'} a ${dataBR(c.fim)||'—'}`:'']].filter(([,v])=>v),
+    resumo:[['Contratante',parte(c.contratante,c.docContratante)],['Contratada',parte(c.contratada,c.docContratada)],['Objeto',c.dadosProposta?.sistema||c.nome||''],['Valor',valor],['Vigência',c.inicio||c.fim?`${dataBR(c.inicio)||'—'} a ${dataBR(c.fim)||'—'}`:'']].filter(([,v])=>v).map(([rotulo,valor])=>({rotulo,valor})), // Firestore não aceita lista dentro de lista
     abertura:lista.some(clausulaSemNumero)?'':aberturaPadrao(c),
     clausulas,logo:/^data:image\/(png|jpeg|webp);base64,/.test(logo)&&logo.length<600000?logo:''
   };
