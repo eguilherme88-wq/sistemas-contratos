@@ -45,3 +45,22 @@ npx wrangler deploy
 | GET | `/documentos/:id` | `{ id, url, arquivoAssinado, signatarios: [{ email, status, link, assinadoEm }] }` |
 
 Toda chamada, exceto a verificação, precisa do cabeçalho `X-Integracao-Chave` e vir de um endereço listado em `ORIGENS`.
+
+## Login por reconhecimento facial
+
+O mesmo worker também faz o login por reconhecimento facial. Quem reconhece o rosto é o próprio aparelho: Windows Hello no PC, Face ID no iPhone e iPad, desbloqueio facial ou digital no Android. A imagem do rosto não sai do aparelho. O worker confere a assinatura do aparelho e devolve um token de acesso do Firebase.
+
+Para ativar:
+
+1. No console do Firebase, abra **Configurações do projeto → Contas de serviço** e clique em **Gerar nova chave privada**. Um arquivo `.json` será baixado. Guarde-o com cuidado: ele dá acesso total ao projeto.
+2. Na Cloudflare, abra o worker e vá em **Settings → Variables and Secrets**. Adicione `FIREBASE_SERVICE_ACCOUNT` do tipo **Secret**, colando como valor **todo o conteúdo** do arquivo `.json`.
+3. Ainda na Cloudflare, clique em **Edit code**, cole o `worker.js` atualizado e clique em **Deploy**.
+4. Abra o endereço do worker no navegador. A resposta deve mostrar `"reconhecimentoFacial": true`.
+5. Publique o `firestore.rules` atualizado no Firebase. Ele traz as coleções `passkeys` e `publico`.
+6. Entre no sistema uma vez como **administrador**. Isso publica o endereço do servidor para a tela de acesso.
+
+Depois disso, cada usuário entra no sistema com e-mail e senha, clica no ícone de rosto no topo da tela e escolhe **Ativar neste aparelho**. A ativação precisa ser feita em cada computador, celular ou tablet. Nas próximas vezes, basta usar o botão **Entrar com reconhecimento facial** na tela de acesso.
+
+No Windows, o reconhecimento facial depende do **Windows Hello**, configurado em *Configurações → Contas → Opções de entrada*. O rosto só funciona com uma câmera compatível com o Windows Hello. Sem ela, o Windows pede a digital ou o PIN.
+
+Rotas: `POST /passkey/registro/opcoes`, `POST /passkey/registro/concluir` (estas duas exigem o ID token do Firebase), `POST /passkey/login/opcoes` e `POST /passkey/login/concluir`.
