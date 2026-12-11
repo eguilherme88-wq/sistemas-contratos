@@ -416,6 +416,10 @@
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
       </button>
       <div class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3 rounded-lg font-medium" id="loginError">Usuário ou senha inválidos. Verifique suas credenciais.</div>
+      <div id="facialLoginBox" class="hidden">
+        <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider"><span class="flex-1 h-px bg-slate-200"></span>ou<span class="flex-1 h-px bg-slate-200"></span></div>
+        <button type="button" id="btnFacialLogin" class="mt-3 w-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2"><span class="w-5 h-5"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1M15 10v1M12 10v3.5h-1"/><path d="M9.5 16.5a4 4 0 0 0 5 0"/></svg></span><span>Entrar com reconhecimento facial</span></button>
+      </div>
       <button type="button" id="instalarLogin" class="w-full text-xs font-semibold text-blue-600 hover:underline flex items-center justify-center gap-1.5 pt-1"><svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>Instalar aplicativo neste dispositivo</button>
     </div>
   </div>
@@ -434,6 +438,9 @@
       <button type="button" id="btnTelaCheia" class="tb-btn" aria-label="Alternar tela cheia" title="Tela cheia">
         <svg id="iconeExpandir" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M16 21h3a2 2 0 0 0 2-2v-3M8 21H5a2 2 0 0 1-2-2v-3"/></svg>
         <svg id="iconeReduzir" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M16 21v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+      </button>
+      <button type="button" id="btnFacial" class="tb-btn" aria-label="Reconhecimento facial" title="Reconhecimento facial">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1M15 10v1M12 10v3.5h-1"/><path d="M9.5 16.5a4 4 0 0 0 5 0"/></svg>
       </button>
       <button type="button" id="btnSobre" class="tb-btn" aria-label="Sobre o sistema" title="Sobre o sistema">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
@@ -1274,6 +1281,21 @@
   </main>
 </div>
 
+<div id="facialModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 p-4 overflow-auto hidden items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="facialTitulo">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl p-6 space-y-5">
+    <div class="flex items-start justify-between gap-4">
+      <div><span class="text-xs font-extrabold text-blue-600 tracking-wider uppercase">Acesso</span><h2 id="facialTitulo" class="text-xl font-extrabold text-slate-900">Reconhecimento facial</h2></div>
+      <button type="button" id="facialFechar" class="text-slate-400 hover:text-slate-700 text-2xl leading-none" aria-label="Fechar">×</button>
+    </div>
+    <p class="text-sm text-slate-600">Entre sem digitar a senha, usando o reconhecimento do próprio aparelho: <b>Windows Hello</b> no computador, <b>Face ID</b> no iPhone e iPad, ou o <b>desbloqueio facial / digital</b> no Android. A imagem do rosto não sai do aparelho e não é enviada ao sistema.</p>
+    <div id="facialAviso" class="hidden text-sm rounded-xl p-3 border"></div>
+    <button type="button" id="facialAtivar" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 rounded-xl">Ativar neste aparelho</button>
+    <div>
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Aparelhos cadastrados</h3>
+      <div id="facialLista" class="divide-y divide-slate-100 border border-slate-200 rounded-xl text-sm"></div>
+    </div>
+  </div>
+</div>
 <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 p-4 overflow-auto items-center justify-center flex transition-all opacity-0 pointer-events-none" id="overlay">
   <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-fade-in">
     <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
@@ -3167,6 +3189,7 @@ async function iniciarSessao(user,opcoes={}){
   aplicarAcessos();
   renderModelo();
   escutarRevisoes();
+  publicarServidorLogin();
   let first=perms.find(p=>permitido(p));
   if(u.primeiro){
     $('senhaOverlay').classList.remove('opacity-0','pointer-events-none');
@@ -4024,6 +4047,107 @@ document.addEventListener('click',e=>{
   b=e.target.closest('#revAtualizar');if(b){atualizarRevisaoAgora();return}
 });
 /* =================== FIM ANÁLISE DA MINUTA =================== */
+
+/* =================== RECONHECIMENTO FACIAL (passkeys) =================== */
+// O rosto é verificado pelo próprio aparelho (Windows Hello, Face ID, Android). O servidor de integração
+// (Cloudflare) confere a assinatura e devolve um token do Firebase. Detalhes em servidor-autentique/worker.js.
+const b64u=b=>{let s='';new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const deB64u=t=>{t=String(t).replace(/-/g,'+').replace(/_/g,'/');const bin=atob(t+'==='.slice((t.length+3)%4));return Uint8Array.from(bin,c=>c.charCodeAt(0))};
+function servidorFacial(){try{return (localStorage.getItem('autentiqueEndpoint')||localStorage.getItem('partnerServidorLogin')||'').replace(/\/+$/,'')}catch(e){return ''}}
+async function facialDisponivelNoAparelho(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+async function chamarFacial(rota,corpo,idToken){
+  const base=servidorFacial();if(!base)throw new Error('Servidor de integração não configurado.');
+  let r;try{r=await fetch(base+rota,{method:'POST',headers:{'Content-Type':'application/json',...(idToken?{Authorization:'Bearer '+idToken}:{})},body:JSON.stringify(corpo||{})})}
+  catch(e){throw new Error('Não foi possível falar com o servidor de integração. Verifique a internet.')}
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.erro||('Servidor respondeu '+r.status));return d;
+}
+function nomeAparelho(){
+  const u=navigator.userAgent;
+  const so=/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?(/Mobile/.test(u)?'Celular Android':'Tablet Android'):/Windows/.test(u)?'Computador Windows':/Mac/.test(u)?'Mac':'Aparelho';
+  const nav=/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'';
+  return so+(nav?' · '+nav:'');
+}
+const erroFacial=e=>e?.name==='NotAllowedError'?'Reconhecimento cancelado ou não confirmado.':e?.name==='InvalidStateError'?'Este aparelho já está cadastrado para o seu usuário.':(e?.message||String(e));
+
+// --- tela de acesso ---
+async function prepararLoginFacial(){
+  if(!await facialDisponivelNoAparelho())return;
+  if(!servidorFacial()){try{const d=await fdb.collection('publico').doc('login').get();if(d.exists&&d.data().servidor)localStorage.setItem('partnerServidorLogin',d.data().servidor)}catch(e){}}
+  if(servidorFacial())$('facialLoginBox').classList.remove('hidden');
+}
+async function loginFacial(){
+  const b=$('btnFacialLogin'),erro=t=>{$('loginError').textContent=t;$('loginError').style.display='block'};
+  $('loginError').style.display='none';b.disabled=true;
+  try{
+    const o=await chamarFacial('/passkey/login/opcoes');
+    const cred=await navigator.credentials.get({publicKey:{challenge:deB64u(o.challenge),rpId:o.rpId,userVerification:'required',timeout:60000,allowCredentials:[]}});
+    const r=cred.response;
+    const {token}=await chamarFacial('/passkey/login/concluir',{desafio:o.desafio,id:cred.id,clientDataJSON:b64u(r.clientDataJSON),authenticatorData:b64u(r.authenticatorData),signature:b64u(r.signature),userHandle:r.userHandle?b64u(r.userHandle):''});
+    const c=await fauth.signInWithCustomToken(token);
+    await iniciarSessao(c.user);
+  }catch(e){erro(e?.code?traduzErro(e):erroFacial(e))}
+  finally{b.disabled=false}
+}
+
+// --- janela de gerenciamento (depois do login) ---
+function avisoFacial(t,tipo='info'){const a=$('facialAviso');if(!t){a.classList.add('hidden');return}a.textContent=t;a.className='text-sm rounded-xl p-3 border '+(tipo==='erro'?'bg-rose-50 border-rose-200 text-rose-700':tipo==='ok'?'bg-emerald-50 border-emerald-200 text-emerald-800':'bg-amber-50 border-amber-200 text-amber-800')}
+async function abrirFacial(){
+  $('facialModal').classList.remove('hidden');$('facialModal').classList.add('flex');avisoFacial('');
+  const disp=await facialDisponivelNoAparelho();
+  $('facialAtivar').disabled=!disp||!servidorFacial();
+  if(!disp)avisoFacial('Este aparelho ou navegador não oferece reconhecimento facial/biométrico (Windows Hello, Face ID ou desbloqueio do Android). No Windows, configure o Windows Hello em Configurações → Contas → Opções de entrada.');
+  else if(!servidorFacial())avisoFacial('O servidor de integração ainda não está configurado. Peça ao administrador para configurá-lo (o mesmo usado no Autentique).');
+  listarFacial();
+}
+function fecharFacial(){$('facialModal').classList.add('hidden');$('facialModal').classList.remove('flex')}
+async function listarFacial(){
+  const l=$('facialLista');l.innerHTML='<div class="p-3 text-slate-500">Carregando...</div>';
+  try{
+    const q=await fdb.collection('passkeys').where('uid','==',fauth.currentUser.uid).get();
+    const itens=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)));
+    const meu=(()=>{try{return localStorage.getItem('partnerFacialId')}catch(e){return ''}})();
+    l.innerHTML=itens.length?itens.map(x=>`<div class="p-3 flex items-center justify-between gap-3"><div><div class="font-semibold text-slate-800">${esc(x.dispositivo||'Aparelho')}${x.id===meu?' <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 ml-1">este aparelho</span>':''}</div><div class="text-xs text-slate-500">Cadastrado em ${x.criadoEm?new Date(x.criadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—'}${x.usadoEm?' · último acesso '+new Date(x.usadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}</div></div><button type="button" class="facial-remover text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5" data-id="${esc(x.id)}">Remover</button></div>`).join('')
+      :'<div class="p-3 text-slate-500">Nenhum aparelho cadastrado ainda.</div>';
+  }catch(e){l.innerHTML=`<div class="p-3 text-rose-700">Não foi possível listar: ${esc(traduzErro(e))}</div>`}
+}
+async function ativarFacial(){
+  const b=$('facialAtivar');b.disabled=true;avisoFacial('Siga as instruções do aparelho para confirmar o seu rosto ou digital...');
+  try{
+    const idToken=await fauth.currentUser.getIdToken(true);
+    const o=await chamarFacial('/passkey/registro/opcoes',{nome:atual?.nome||''},idToken);
+    let existentes=[];try{existentes=(await fdb.collection('passkeys').where('uid','==',fauth.currentUser.uid).get()).docs.map(d=>({type:'public-key',id:deB64u(d.id)}))}catch(e){}
+    const cred=await navigator.credentials.create({publicKey:{challenge:deB64u(o.challenge),rp:{id:o.rpId,name:'Partner Contratos'},user:{id:deB64u(o.user.id),name:o.user.name,displayName:o.user.displayName},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'},
+      excludeCredentials:existentes,timeout:60000,attestation:'none'}});
+    const r=cred.response;
+    if(typeof r.getPublicKey!=='function'||!r.getPublicKey())throw new Error('Este navegador é antigo demais para o reconhecimento facial. Atualize o navegador.');
+    await chamarFacial('/passkey/registro/concluir',{desafio:o.desafio,id:cred.id,clientDataJSON:b64u(r.clientDataJSON),publicKey:b64u(r.getPublicKey()),alg:r.getPublicKeyAlgorithm(),dispositivo:nomeAparelho()},idToken);
+    try{localStorage.setItem('partnerFacialId',cred.id)}catch(e){}
+    avisoFacial('Pronto! Na próxima vez, toque em "Entrar com reconhecimento facial" na tela de acesso.','ok');
+    listarFacial();
+  }catch(e){avisoFacial(erroFacial(e),'erro')}
+  finally{b.disabled=false}
+}
+async function removerFacial(id){
+  if(!confirm('Remover este aparelho do reconhecimento facial?\n\nNele, o acesso volta a ser só por e-mail e senha.'))return;
+  try{await fdb.collection('passkeys').doc(id).delete();try{if(localStorage.getItem('partnerFacialId')===id)localStorage.removeItem('partnerFacialId')}catch(e){}toast('Aparelho removido.');listarFacial()}
+  catch(e){toast('Não foi possível remover: '+traduzErro(e))}
+}
+// O administrador publica o endereço do servidor, para a tela de acesso (antes do login) encontrar o servidor.
+async function publicarServidorLogin(){
+  const base=(configAutentique?.endpoint||'').replace(/\/+$/,'');
+  if(!base||atual?.perfil!=='admin')return;
+  try{if(localStorage.getItem('partnerServidorPublicado')===base)return}catch(e){}
+  try{await fdb.collection('publico').doc('login').set({servidor:base,atualizadoEm:new Date().toISOString()});localStorage.setItem('partnerServidorPublicado',base)}catch(e){console.warn('publico/login:',e)}
+}
+$('btnFacialLogin').addEventListener('click',loginFacial);
+$('btnFacial').addEventListener('click',abrirFacial);
+$('facialFechar').addEventListener('click',fecharFacial);
+$('facialModal').addEventListener('click',e=>{if(e.target.id==='facialModal')fecharFacial()});
+$('facialAtivar').addEventListener('click',ativarFacial);
+$('facialLista').addEventListener('click',e=>{const b=e.target.closest('.facial-remover');if(b)removerFacial(b.dataset.id)});
+prepararLoginFacial();
+/* =================== FIM RECONHECIMENTO FACIAL =================== */
 
 renderModelo();
 setInterval(()=>{if(atual)encerrarPorExpiracao();},60000);

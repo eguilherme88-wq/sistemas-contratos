@@ -62,6 +62,18 @@ service cloud.firestore {
         && request.resource.data.respondidoEm == request.time);
     }
 
+    // Reconhecimento facial: cada aparelho cadastrado (chave pública). Quem cria e atualiza é só o servidor de
+    // integração (conta de serviço). O usuário vê e remove os próprios aparelhos; o administrador, todos.
+    match /passkeys/{id} {
+      allow read, delete: if temPerfil() && (resource.data.uid == request.auth.uid || admin());
+    }
+
+    // Dados públicos lidos na tela de acesso, antes do login (endereço do servidor de integração).
+    match /publico/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
     match /arquivos/{id}/partes/{parte} {
       allow read, write: if temPerfil();
     }
