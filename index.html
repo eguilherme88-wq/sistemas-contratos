@@ -1328,6 +1328,7 @@
     <p class="text-sm text-slate-600">Entre sem digitar a senha, usando o reconhecimento do próprio aparelho: <b>Windows Hello</b> no computador, <b>Face ID</b> no iPhone e iPad, ou o <b>digital</b> no Android (na maioria dos Androids o rosto não é aceito para isso, e o celular pede a digital). A imagem do rosto e a digital não saem do aparelho e não são enviadas ao sistema.</p>
     <div id="facialAviso" class="hidden text-sm rounded-xl p-3 border"></div>
     <button type="button" id="facialAtivar" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 rounded-xl">Ativar neste aparelho</button>
+    <button type="button" id="facialOutro" class="hidden w-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold py-3 rounded-xl">Usar o celular ou o Gerenciador de senhas do Google</button>
     <div>
       <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Aparelhos cadastrados</h3>
       <div id="facialLista" class="divide-y divide-slate-100 border border-slate-200 rounded-xl text-sm"></div>
@@ -4226,6 +4227,9 @@ function nomeAparelho(){
   return so+(nav?' · '+nav:'');
 }
 const erroFacial=e=>e?.name==='NotAllowedError'?'Reconhecimento cancelado ou não confirmado.':e?.name==='InvalidStateError'?'Este aparelho já está cadastrado para o seu usuário.':(e?.message||String(e));
+const ehWindows=()=>/Windows/.test(navigator.userAgent);
+// Explicação quando o Windows Hello recusa o cadastro ("Não é possível usar seu dispositivo com este site").
+const AJUDA_WINDOWS_HELLO='O Windows não aceitou criar a chave neste computador. Isso acontece quando o Windows Hello não está configurado ou quando a câmera não é compatível: o reconhecimento facial do Windows só funciona com câmera infravermelha (Windows Hello), e a webcam comum não serve. Para resolver: (1) em Configurações → Contas → Opções de entrada, configure o PIN do Windows Hello (e o Reconhecimento facial, se aparecer como disponível) e tente de novo; ou (2) toque no botão abaixo para guardar a chave no celular (lendo um QR Code) ou no Gerenciador de senhas do Google.';
 
 // --- tela de acesso ---
 async function prepararLoginFacial(){
@@ -4250,10 +4254,10 @@ async function loginFacial(){
 // --- janela de gerenciamento (depois do login) ---
 function avisoFacial(t,tipo='info'){const a=$('facialAviso');if(!t){a.classList.add('hidden');return}a.textContent=t;a.className='text-sm rounded-xl p-3 border '+(tipo==='erro'?'bg-rose-50 border-rose-200 text-rose-700':tipo==='ok'?'bg-emerald-50 border-emerald-200 text-emerald-800':'bg-amber-50 border-amber-200 text-amber-800')}
 async function abrirFacial(){
-  $('facialModal').classList.remove('hidden');$('facialModal').classList.add('flex');avisoFacial('');
+  $('facialModal').classList.remove('hidden');$('facialModal').classList.add('flex');avisoFacial('');$('facialOutro').classList.add('hidden');
   const disp=await facialDisponivelNoAparelho();
   $('facialAtivar').disabled=!disp||!servidorFacial();
-  if(!disp)avisoFacial('Este aparelho ou navegador não oferece reconhecimento facial/biométrico (Windows Hello, Face ID ou desbloqueio do Android). No Windows, configure o Windows Hello em Configurações → Contas → Opções de entrada.');
+  if(!disp){avisoFacial('Este aparelho ou navegador não oferece reconhecimento facial/biométrico (Windows Hello, Face ID ou desbloqueio do Android). No Windows, configure o Windows Hello em Configurações → Contas → Opções de entrada. Enquanto isso, dá para usar o celular ou o Gerenciador de senhas do Google pelo botão abaixo.');if(servidorFacial())$('facialOutro').classList.remove('hidden')}
   else if(!servidorFacial())avisoFacial('O servidor de integração ainda não está configurado. Peça ao administrador para configurá-lo (o mesmo usado no Autentique).');
   listarFacial();
 }
@@ -4268,23 +4272,30 @@ async function listarFacial(){
       :'<div class="p-3 text-slate-500">Nenhum aparelho cadastrado ainda.</div>';
   }catch(e){l.innerHTML=`<div class="p-3 text-rose-700">Não foi possível listar: ${esc(traduzErro(e))}</div>`}
 }
-async function ativarFacial(){
-  const b=$('facialAtivar');b.disabled=true;avisoFacial('Siga as instruções do aparelho para confirmar o seu rosto ou digital...');
+// outroMetodo=false: só o próprio aparelho (Windows Hello, Face ID, Android).
+// outroMetodo=true: o navegador oferece também o celular (QR Code) e o Gerenciador de senhas do Google.
+async function ativarFacial(outroMetodo=false){
+  const b=$('facialAtivar'),b2=$('facialOutro');b.disabled=true;b2.disabled=true;avisoFacial('Siga as instruções do aparelho para confirmar o seu rosto ou digital...');
   try{
     const idToken=await fauth.currentUser.getIdToken(true);
     const o=await chamarFacial('/passkey/registro/opcoes',{nome:atual?.nome||''},idToken);
     let existentes=[];try{existentes=(await fdb.collection('passkeys').where('uid','==',fauth.currentUser.uid).get()).docs.map(d=>({type:'public-key',id:deB64u(d.id)}))}catch(e){}
     const cred=await navigator.credentials.create({publicKey:{challenge:deB64u(o.challenge),rp:{id:o.rpId,name:'Partner Contratos'},user:{id:deB64u(o.user.id),name:o.user.name,displayName:o.user.displayName},
-      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{...(outroMetodo?{}:{authenticatorAttachment:'platform'}),residentKey:'required',requireResidentKey:true,userVerification:'required'},...(outroMetodo?{hints:['hybrid','client-device']}:{}),
       excludeCredentials:existentes,timeout:60000,attestation:'none'}});
     const r=cred.response;
     if(typeof r.getPublicKey!=='function'||!r.getPublicKey())throw new Error('Este navegador é antigo demais para o reconhecimento facial. Atualize o navegador.');
-    await chamarFacial('/passkey/registro/concluir',{desafio:o.desafio,id:cred.id,clientDataJSON:b64u(r.clientDataJSON),publicKey:b64u(r.getPublicKey()),alg:r.getPublicKeyAlgorithm(),dispositivo:nomeAparelho()},idToken);
+    await chamarFacial('/passkey/registro/concluir',{desafio:o.desafio,id:cred.id,clientDataJSON:b64u(r.clientDataJSON),publicKey:b64u(r.getPublicKey()),alg:r.getPublicKeyAlgorithm(),dispositivo:cred.authenticatorAttachment==='cross-platform'?'Celular (via QR Code) · usado em '+nomeAparelho():nomeAparelho()+(outroMetodo?' · Gerenciador de senhas':'')},idToken);
     try{localStorage.setItem('partnerFacialId',cred.id)}catch(e){}
     avisoFacial('Pronto! Na próxima vez, toque em "Entrar com reconhecimento facial ou digital" na tela de acesso.','ok');
+    b2.classList.add('hidden');
     listarFacial();
-  }catch(e){avisoFacial(erroFacial(e),'erro')}
-  finally{b.disabled=false}
+  }catch(e){
+    // No Windows, a recusa do Windows Hello chega como NotAllowedError/NotSupportedError: explica e oferece a alternativa.
+    if(!outroMetodo&&ehWindows()&&e?.name!=='InvalidStateError'&&!/servidor/i.test(e?.message||'')){avisoFacial(AJUDA_WINDOWS_HELLO,'erro');b2.classList.remove('hidden')}
+    else avisoFacial(erroFacial(e),'erro');
+  }
+  finally{b.disabled=false;b2.disabled=false}
 }
 async function removerFacial(id){
   if(!confirm('Remover este aparelho do reconhecimento facial ou digital?\n\nNele, o acesso volta a ser só por e-mail e senha.'))return;
@@ -4302,7 +4313,8 @@ $('btnFacialLogin').addEventListener('click',loginFacial);
 $('btnFacial').addEventListener('click',abrirFacial);
 $('facialFechar').addEventListener('click',fecharFacial);
 $('facialModal').addEventListener('click',e=>{if(e.target.id==='facialModal')fecharFacial()});
-$('facialAtivar').addEventListener('click',ativarFacial);
+$('facialAtivar').addEventListener('click',()=>ativarFacial(false));
+$('facialOutro').addEventListener('click',()=>ativarFacial(true));
 $('facialLista').addEventListener('click',e=>{const b=e.target.closest('.facial-remover');if(b)removerFacial(b.dataset.id)});
 prepararLoginFacial();
 /* =================== FIM RECONHECIMENTO FACIAL =================== */
