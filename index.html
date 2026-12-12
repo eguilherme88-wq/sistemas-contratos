@@ -2812,22 +2812,53 @@ function renderExternos(){$('extTotal').textContent=contratosExternos.length;$('
 const ORIGINAL_SUFIXO='__original';
 let pdfLibCarregando=null;
 function carregarPdfLib(){if(window.PDFLib)return Promise.resolve(window.PDFLib);return pdfLibCarregando=pdfLibCarregando||new Promise((ok,erro)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';sc.onload=()=>ok(window.PDFLib);sc.onerror=()=>{pdfLibCarregando=null;erro(new Error('Não foi possível carregar o gerador de PDF. Verifique a internet.'))};document.head.appendChild(sc)})}
+let pdfJsCarregando=null;
+function carregarPdfJs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);return pdfJsCarregando=pdfJsCarregando||new Promise((ok,erro)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';sc.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(window.pdfjsLib)};sc.onerror=()=>{pdfJsCarregando=null;erro(new Error('leitor de PDF indisponível'))};document.head.appendChild(sc)})}
+// Desenha cada página em miniatura e marca onde há tinta (texto, linhas, imagens) para achar um espaço em branco.
+async function mapasDeTinta(bytes){
+  const lib=await carregarPdfJs(),pdf=await lib.getDocument({data:bytes.slice(0)}).promise,mapas=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const pag=await pdf.getPage(i),esc=1,vp=pag.getViewport({scale:esc}),w=Math.ceil(vp.width),h=Math.ceil(vp.height);
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,w,h);
+    await pag.render({canvasContext:g,viewport:vp}).promise;
+    const d=g.getImageData(0,0,w,h).data,I=new Uint32Array((w+1)*(h+1));
+    for(let y=0;y<h;y++){let lin=0;for(let x=0;x<w;x++){const k=(y*w+x)*4;if(Math.min(d[k],d[k+1],d[k+2])<225)lin++;I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+lin}}
+    mapas.push({w,h,esc,I});pag.cleanup();
+  }
+  pdf.destroy();return mapas;
+}
+// Procura o espaço em branco mais próximo do canto inferior direito onde caiba uma caixa bw×bh (em pontos, origem embaixo à esquerda).
+function acharLugarEmBranco(mapa,W,H,bw,bh,m){
+  const passo=3;let melhor=null;
+  for(let by=m;by+bh<=H-m;by+=passo)for(let bx=W-m-bw;bx>=m;bx-=passo){
+    let tinta=0;
+    if(mapa){const e=mapa.esc,W1=mapa.w+1,x0=Math.max(0,Math.floor(bx*e)),x1=Math.min(mapa.w,Math.ceil((bx+bw)*e)),y0=Math.max(0,Math.floor((H-by-bh)*e)),y1=Math.min(mapa.h,Math.ceil((H-by)*e)),I=mapa.I;tinta=I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0]}
+    const custo=(W-m-bw-bx)+1.3*(by-m);
+    if(!melhor||tinta<melhor.tinta||(tinta===melhor.tinta&&custo<melhor.custo))melhor={bx,by,tinta,custo};
+    if(!mapa)return melhor;
+  }
+  return melhor;
+}
 // Calcula o tamanho do texto em volta do círculo: diminui a fonte até o nome caber em até 300° do anel.
 function arcoCarimbo(nome,medir,raio,tamMax){let tam=tamMax,esp,total;for(;tam>3;tam-=0.25){esp=tam*0.12;total=[...nome].reduce((s,c)=>s+medir(c,tam),0)+esp*Math.max(0,[...nome].length-1);if(total/raio<=Math.PI*300/180)break}return{tam,esp,ang:total/raio}}
 function desenharPreviaCarimbo(){const cv=$('previaCarimbo');if(!cv)return;const g=cv.getContext('2d'),nome=($('cfgAdvNome').value||'NOME DO ADVOGADO').trim().toUpperCase(),oab=($('cfgAdvOab').value||'00.000').trim().toUpperCase();g.clearRect(0,0,150,172);const cx=75,cy=75,R=66,r=R*0.6,cor='#1e3a8a';g.strokeStyle=cor;g.fillStyle=cor;g.lineWidth=2.5;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,R-4,0,7);g.stroke();g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();const rt=(R-4+r)/2;const med=(c,t)=>{g.font=`bold ${t}px Helvetica,Arial,sans-serif`;return g.measureText(c).width};const a=arcoCarimbo(nome,med,rt,R*0.22);g.font=`bold ${a.tam}px Helvetica,Arial,sans-serif`;g.textBaseline='middle';g.textAlign='center';let th=-Math.PI/2-a.ang/2;for(const c of nome){const w=med(c,a.tam);th+=w/2/rt;g.save();g.translate(cx+rt*Math.cos(th),cy+rt*Math.sin(th));g.rotate(th+Math.PI/2);g.font=`bold ${a.tam}px Helvetica,Arial,sans-serif`;g.fillText(c,0,0);g.restore();th+=(w/2+a.esp)/rt}g.font=`bold ${r*0.5}px Helvetica,Arial,sans-serif`;g.fillText('OAB',cx,cy-r*0.22);let t2=r*0.34;g.font=`bold ${t2}px Helvetica,Arial,sans-serif`;while(g.measureText(oab).width>r*1.6&&t2>5){t2-=0.5;g.font=`bold ${t2}px Helvetica,Arial,sans-serif`}g.fillText(oab,cx,cy+r*0.3);g.font=`bold ${R*0.3}px Helvetica,Arial,sans-serif`;g.fillText('DE ACORDO',cx,cy+R+R*0.18+R*0.15)}
 // Desenha o carimbo em cada página do PDF (canto inferior direito, respeitando páginas giradas).
 async function carimbarPdf(blob,adv){
   const {PDFDocument,StandardFonts,rgb,degrees}=await carregarPdfLib();
-  const doc=await PDFDocument.load(await blob.arrayBuffer(),{ignoreEncryption:true});
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  let mapas=[];try{mapas=await mapasDeTinta(bytes)}catch(e){console.warn('Sem análise de espaço em branco:',e)}
+  const doc=await PDFDocument.load(bytes,{ignoreEncryption:true});
   const fonte=await doc.embedFont(StandardFonts.HelveticaBold),cor=rgb(0.12,0.23,0.54),op=0.9;
   const limpar=t=>[...String(t).toUpperCase()].map(c=>{try{fonte.encodeText(c);return c}catch(e){const s=c.normalize('NFD').replace(/[̀-ͯ]/g,'');try{fonte.encodeText(s);return s}catch(_){return ''}}}).join('');
   const nome=limpar(adv.nome),oab=limpar(adv.oab),med=(c,t)=>fonte.widthOfTextAtSize(c,t);
-  for(const pg of doc.getPages()){
+  for(const [ip,pg] of doc.getPages().entries()){
     const cb=pg.getCropBox(),rot=((pg.getRotation().angle%360)+360)%360,vira=rot===90||rot===270;
     const W=vira?cb.height:cb.width,H=vira?cb.width:cb.height;
     // converte coordenadas "como a página aparece" para as coordenadas internas do PDF
     const pt=(vx,vy)=>rot===90?{x:cb.x+cb.width-vy,y:cb.y+vx}:rot===180?{x:cb.x+cb.width-vx,y:cb.y+cb.height-vy}:rot===270?{x:cb.x+vy,y:cb.y+cb.height-vx}:{x:cb.x+vx,y:cb.y+vy};
-    const R=Math.max(28,Math.min(46,Math.min(W,H)*0.075)),r=R*0.6,m=Math.max(14,Math.min(W,H)*0.03),tDA=R*0.3,cx=W-m-R,cy=m+tDA+R*0.18+R,c0=pt(cx,cy);
+    const R=Math.max(18,Math.min(27,Math.min(W,H)*0.042)),r=R*0.6,m=Math.max(10,Math.min(W,H)*0.018),tDA=R*0.3,pad=4,gap=R*0.18;
+    const bw=2*R+2*pad,bh=2*R+gap+tDA*0.75+2*pad,lugar=acharLugarEmBranco(mapas[ip],W,H,bw,bh,m)||{bx:W-m-bw,by:m};
+    const cx=lugar.bx+pad+R,cy=lugar.by+pad+tDA*0.75+gap+R,c0=pt(cx,cy);
     pg.drawCircle({x:c0.x,y:c0.y,size:R,borderColor:cor,borderWidth:R*0.045,borderOpacity:op,color:rgb(1,1,1),opacity:0.55});
     pg.drawCircle({x:c0.x,y:c0.y,size:R-R*0.07,borderColor:cor,borderWidth:R*0.02,borderOpacity:op});
     pg.drawCircle({x:c0.x,y:c0.y,size:r,borderColor:cor,borderWidth:R*0.025,borderOpacity:op});
@@ -2856,7 +2887,7 @@ async function aprovarJuridico(id,btn){
     await arquivoOp('guardar',id+ORIGINAL_SUFIXO,new File([f],x.arquivoNome||'contrato.pdf',{type:'application/pdf'}));
     await arquivoOp('guardar',id,new File([carimbado],x.arquivoNome||'contrato.pdf',{type:'application/pdf'}));
     x.aprovadoJuridico={nome:adv.nome,oab:adv.oab,em:Date.now(),por:atual?.nome||''};x.atualizado=Date.now();
-    save();renderExternos();toast('Contrato aprovado pelo jurídico e carimbado.');
+    save();renderExternos();toast('Contrato aprovado pelo jurídico e carimbado.');verExterno(id);
   }catch(e){console.error(e);if(btn){btn.disabled=false;btn.textContent=txtBtn}toast('Não foi possível carimbar o PDF: '+(e?.message||e))}
 }
 async function desfazerAprovacao(id){
