@@ -1325,7 +1325,7 @@
       <div><span class="text-xs font-extrabold text-blue-600 tracking-wider uppercase">Acesso</span><h2 id="facialTitulo" class="text-xl font-extrabold text-slate-900">Reconhecimento facial</h2></div>
       <button type="button" id="facialFechar" class="text-slate-400 hover:text-slate-700 text-2xl leading-none" aria-label="Fechar">×</button>
     </div>
-    <p class="text-sm text-slate-600">Entre sem digitar a senha, usando a câmera. O rosto passa a valer <b>somente neste aparelho</b>, que fica autorizado para o seu usuário; em outro computador ou celular, cadastre de novo. A câmera pede um movimento da cabeça para confirmar que é uma pessoa real. A foto não é guardada, só uma medida numérica do rosto. Use apenas em aparelho de uso pessoal.</p>
+    <p class="text-sm text-slate-600">Entre sem digitar a senha, usando a câmera. O rosto passa a valer <b>somente neste aparelho</b>, que fica autorizado para o seu usuário; em outro computador ou celular, cadastre de novo. Basta olhar de frente para a câmera. A foto não é guardada, só uma medida numérica do rosto. Use apenas em aparelho de uso pessoal.</p>
     <div id="facialAviso" class="hidden text-sm rounded-xl p-3 border"></div>
     <button type="button" id="facialCamera" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 rounded-xl">Cadastrar meu rosto neste aparelho</button>
     <div>
@@ -4294,13 +4294,12 @@ function carregarFaceApi(){
   if(rostoPronto)return rostoPronto;
   rostoPronto=(async()=>{
     if(typeof faceapi==='undefined')await new Promise((ok,falhou)=>{const sc=document.createElement('script');sc.src=ROSTO_LIB;sc.onload=ok;sc.onerror=()=>falhou(new Error('Não foi possível baixar a biblioteca de reconhecimento facial. Verifique a internet.'));document.head.appendChild(sc)});
-    await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(ROSTO_MODELOS),faceapi.nets.faceLandmark68TinyNet.loadFromUri(ROSTO_MODELOS),faceapi.nets.faceRecognitionNet.loadFromUri(ROSTO_MODELOS)]);
+    await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(ROSTO_MODELOS),faceapi.nets.faceLandmark68Net.loadFromUri(ROSTO_MODELOS),faceapi.nets.faceRecognitionNet.loadFromUri(ROSTO_MODELOS)]);
   })();
   rostoPronto.catch(()=>{rostoPronto=null});
   return rostoPronto;
 }
-// Abre a câmera, pede para olhar de frente, virar o rosto para os dois lados e voltar ao centro.
-// Uma foto girada não passa: a posição do nariz em relação ao contorno do rosto não muda numa foto.
+// Abre a câmera e lê o rosto de frente (o computador também precisa estar autorizado; ver o servidor).
 // Devolve a medida média do rosto (128 números) tirada com o rosto de frente.
 function capturarRosto(titulo){
   return new Promise((resolver,rejeitar)=>{
@@ -4323,33 +4322,28 @@ function capturarRosto(titulo){
         if(!ativo){stream.getTracks().forEach(t=>t.stop());return}
         v.srcObject=stream;await v.play();
         const opc=new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.6});
-        const amostras=[],inicio=Date.now();let etapa=0,esq=false,dir=false,seguidos=0;
+        // Só o rosto de frente: junta 5 leituras boas e usa a média, descartando as que destoam.
+        const amostras=[],inicio=Date.now(),PRECISA=5;
         const media=l=>l[0].map((_,i)=>l.reduce((s,d)=>s+d[i],0)/l.length);
         const dist=(a,b)=>Math.sqrt(a.reduce((s,x,i)=>s+(x-b[i])**2,0));
         const ciclo=async()=>{
           if(!ativo)return;
-          if(Date.now()-inicio>45000)return desistir(new Error('Tempo esgotado. Tente de novo com boa iluminação, olhando para a câmera.'));
-          let det=null;try{det=await faceapi.detectSingleFace(v,opc).withFaceLandmarks(true).withFaceDescriptor()}catch(e){}
+          if(Date.now()-inicio>30000)return desistir(new Error('Não foi possível ver o rosto com clareza. Tente de novo com boa iluminação, olhando de frente para a câmera.'));
+          let det=null;try{det=await faceapi.detectSingleFace(v,opc).withFaceLandmarks().withFaceDescriptor()}catch(e){}
           if(!ativo)return;
-          if(!det){guia.style.borderColor='';seguidos=0;status(etapa===1?'Rosto fora da câmera. Vire devagar, sem sair do círculo.':'Posicione o rosto dentro do círculo.');timer=setTimeout(ciclo,120);return}
+          if(!det){guia.style.borderColor='';status('Posicione o rosto dentro do círculo.');timer=setTimeout(ciclo,100);return}
           const p=det.landmarks.positions,lx=p[0].x,rx=p[16].x,giro=(p[30].x-lx)/((rx-lx)||1);
-          const largura=det.detection.box.width/v.videoWidth,deFrente=giro>0.42&&giro<0.58;
-          if(etapa!==1&&largura<0.22){status('Chegue um pouco mais perto da câmera.');timer=setTimeout(ciclo,120);return}
-          if(etapa===0||etapa===2){
-            if(deFrente){seguidos++;guia.style.borderColor='#10b981';amostras.push(Array.from(det.descriptor));status(etapa===0?'Ótimo, fique parado olhando para a câmera...':'Perfeito, só um instante...','ok')}
-            else{seguidos=0;guia.style.borderColor='';status('Olhe de frente para a câmera.')}
-            if(seguidos>=3){seguidos=0;etapa++;passo(etapa);if(etapa===1){guia.style.borderColor='#3b82f6';status('Agora vire devagar o rosto para um lado e depois para o outro.')}}
-          }else if(etapa===1){
-            if(giro>0.66)esq=true;if(giro<0.34)dir=true;
-            status(esq&&dir?'Isso! Volte a olhar de frente.':esq||dir?'Agora vire para o outro lado.':'Vire devagar o rosto para um lado e depois para o outro.');
-            if(esq&&dir){etapa=2;passo(2)}
+          const largura=det.detection.box.width/v.videoWidth;
+          if(largura<0.2){guia.style.borderColor='';status('Chegue um pouco mais perto da câmera.');timer=setTimeout(ciclo,100);return}
+          if(giro<0.38||giro>0.62){guia.style.borderColor='';status('Olhe de frente para a câmera.');timer=setTimeout(ciclo,100);return}
+          guia.style.borderColor='#10b981';amostras.push(Array.from(det.descriptor));
+          passo(Math.min(3,Math.floor(amostras.length*3/PRECISA)));status('Fique parado olhando para a câmera...','ok');
+          if(amostras.length>=PRECISA){
+            const m0=media(amostras),boas=amostras.filter(d=>dist(d,m0)<0.5);
+            if(boas.length>=3){fechar();return resolver(media(boas))}
+            amostras.length=0;passo(0);
           }
-          if(etapa===3){
-            const med=media(amostras);
-            if(amostras.some(d=>dist(d,med)>0.4))return desistir(new Error('As imagens do rosto ficaram diferentes entre si. Tente de novo, sem trocar de pessoa nem se afastar.'));
-            fechar();return resolver(med);
-          }
-          timer=setTimeout(ciclo,120);
+          timer=setTimeout(ciclo,100);
         };
         status('Olhe de frente para a câmera.');ciclo();
       }catch(e){desistir(e)}
