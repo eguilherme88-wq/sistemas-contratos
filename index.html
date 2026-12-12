@@ -363,16 +363,26 @@
   /* logomarca branca sobre o mesmo azul do menu */
   #logoSistema{filter:brightness(0) invert(1)}
   #logoSistema{max-height:3.25rem !important}
-  #sidebar nav{padding-top:.6rem !important;padding-bottom:.6rem !important;scrollbar-width:none}
+  #sidebar nav{padding-top:1rem !important;padding-bottom:1rem !important;scrollbar-width:none}
   #sidebar nav::-webkit-scrollbar{display:none}
-  #sidebar nav.space-y-1\.5>:not([hidden])~:not([hidden]){margin-top:.15rem !important}
-  #sidebar nav button{padding-top:.4rem !important;padding-bottom:.4rem !important;line-height:1.25rem}
+  #sidebar nav.space-y-1\.5>:not([hidden])~:not([hidden]){margin-top:.35rem !important}
+  #sidebar nav button{padding-top:.6rem !important;padding-bottom:.6rem !important;line-height:1.25rem}
   #sidebar nav .submenu{margin-top:0}
-  #sidebar nav .submenu>:not([hidden])~:not([hidden]){margin-top:.05rem !important}
-  #sidebar nav .submenu button{padding-top:.3rem !important;padding-bottom:.3rem !important}
-  #sidebar nav .rotulo-menu,#sidebar nav>div.uppercase{padding-top:.45rem !important;padding-bottom:.2rem !important}
-  #sidebar nav>div.pt-4{padding-top:.15rem !important}
+  #sidebar nav .submenu>:not([hidden])~:not([hidden]){margin-top:.2rem !important}
+  #sidebar nav .submenu button{padding-top:.45rem !important;padding-bottom:.45rem !important}
+  #sidebar nav .rotulo-menu,#sidebar nav>div.uppercase{padding-top:.8rem !important;padding-bottom:.35rem !important}
+  #sidebar nav>div.pt-4{padding-top:.5rem !important}
   #sidebar nav svg{width:1.1rem;height:1.1rem}
+  /* telas médias: espaçamento intermediário, para caber sem rolagem */
+  @media (max-height:680px){
+    #sidebar nav{padding-top:.6rem !important;padding-bottom:.6rem !important}
+    #sidebar nav.space-y-1\.5>:not([hidden])~:not([hidden]){margin-top:.15rem !important}
+    #sidebar nav button{padding-top:.4rem !important;padding-bottom:.4rem !important}
+    #sidebar nav .submenu>:not([hidden])~:not([hidden]){margin-top:.05rem !important}
+    #sidebar nav .submenu button{padding-top:.3rem !important;padding-bottom:.3rem !important}
+    #sidebar nav .rotulo-menu,#sidebar nav>div.uppercase{padding-top:.45rem !important;padding-bottom:.2rem !important}
+    #sidebar nav>div.pt-4{padding-top:.15rem !important}
+  }
   /* telas baixas: aperta mais um pouco */
   @media (max-height:640px){
     #logoSistema{max-height:2.5rem !important}
