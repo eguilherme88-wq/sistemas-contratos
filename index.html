@@ -775,6 +775,15 @@
           <p class="text-xs text-slate-500">No computador, o botão redondo no meio da borda do menu recolhe ou expande o menu. Recolhido, o menu mostra só os ícones e a tela ganha mais espaço. Essa preferência fica salva neste navegador.</p>
           <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer"><input id="cfgMenuRecolhido" type="checkbox" class="w-4 h-4 accent-blue-600">Manter o menu lateral recolhido</label>
         </div>
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
+          <h3 class="font-bold text-slate-800">Advogado responsável (carimbo do jurídico)</h3>
+          <p class="text-xs text-slate-500">Dados usados no carimbo redondo aplicado no canto inferior direito de cada página quando um contrato externo é marcado como "Aprovado pelo jurídico": o nome vai em volta do círculo e, no centro, "OAB" com o número logo abaixo.</p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="md:col-span-2"><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Nome do advogado</label><input id="cfgAdvNome" class="w-full border rounded-xl px-3 py-2.5 text-sm bg-white" placeholder="Ex.: Maria da Silva Souza" maxlength="80"></div>
+            <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Número da OAB</label><input id="cfgAdvOab" class="w-full border rounded-xl px-3 py-2.5 text-sm bg-white" placeholder="Ex.: SC 12.345" maxlength="20"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-4"><button type="button" id="salvarAdvogado" class="bg-blue-600 text-white font-bold rounded-lg px-4 py-2 text-sm">Salvar dados do advogado</button><canvas id="previaCarimbo" width="150" height="172" class="bg-white rounded-xl border" title="Prévia do carimbo"></canvas></div>
+        </div>
       </div>
     </section>
 
@@ -1498,12 +1507,14 @@ async function carregarDados(){
   logoRelatorioMemoria=conf.logo?.valor||'';
   try{if(conf.logo?.valor)localStorage.setItem('contratosProLogo',conf.logo.valor);else localStorage.removeItem('contratosProLogo')}catch(e){}
   logoSistemaMemoria=conf.logoSistema?.valor||'';
+  advogadoJuridico=conf.advogado?.valor||null;
   try{if(logoSistemaMemoria)localStorage.setItem('partnerLogoSistema',logoSistemaMemoria);else localStorage.removeItem('partnerLogoSistema')}catch(e){}
   if(typeof aplicarLogoSistema==='function')aplicarLogoSistema();
   tirarFoto();
   if(!conf.modelo)espelhoModelo=''; // modelo padrão ainda não gravado no banco
   if(!lt.length)cad.tipos=tiposPadrao; // tipos padrão serão gravados no próximo salvamento
 }
+let advogadoJuridico=null;
 async function salvarConfig(chave,valor){
   try{const ref=fdb.collection('config').doc(chave);if(valor==null)await ref.delete();else await ref.set({valor})}
   catch(e){toast('Não foi possível salvar no servidor: '+traduzErro(e))}
@@ -1782,7 +1793,7 @@ function abrir(id){
   if(id==='externos')renderExternos();
   if(id==='aditivos')renderAditivos();
   if(id==='propostas')abrirPropostas();
-  if(id==='configuracoes')aplicarLogoSistema();
+  if(id==='configuracoes'){aplicarLogoSistema();$('cfgAdvNome').value=advogadoJuridico?.nome||'';$('cfgAdvOab').value=advogadoJuridico?.oab||'';desenharPreviaCarimbo()}
   if(id==='modelosEmpresa')mostrarListaModelosEmpresa();
   if(id==='modelo')opcoesEmpresaModelo();
 }
@@ -2794,12 +2805,74 @@ function abrirBanco(){return new Promise((resolve,reject)=>{let r=indexedDB.open
 async function arquivoOpLocal(acao,id,arquivo){let db=await abrirBanco();return new Promise((resolve,reject)=>{let tx=db.transaction('arquivos',acao==='ler'?'readonly':'readwrite'),r=tx.objectStore('arquivos')[acao==='guardar'?'put':acao==='excluir'?'delete':'get'](...(acao==='guardar'?[arquivo,id]:[id]));r.onsuccess=()=>{if(acao==='ler'){db.close();resolve(r.result)}};tx.oncomplete=()=>{if(acao!=='ler'){db.close();resolve()}};tx.onerror=()=>{db.close();reject(tx.error)}})}
 function novoExterno(x={}){if(!pode('contratos',x.id?'editar':'criar'))return toast('Acesso restrito.');arquivoExternoPendente=null;for(let campo of ['nome','contratante','contratada','valor','assinatura','inicio','fim','notas'])$('ext'+campo[0].toUpperCase()+campo.slice(1)).value=x[campo]||'';$('extId').value=x.id||'';$('extArquivo').value='';$('extArquivoInfo').textContent=x.arquivoNome?'Arquivo atual: '+x.arquivoNome+'. Selecione outro para substituir.':'Selecione o arquivo e preencha os dados do contrato.';$('extFormTitulo').textContent=x.id?'Editar contrato externo':'Novo contrato externo';abrir('externoForm')}
 async function escolherExterno(){let f=$('extArquivo').files[0];if(!f)return;if(!/\.(pdf|txt)$/i.test(f.name)||f.size>20*1024*1024){$('extArquivo').value='';arquivoExternoPendente=null;return toast('Selecione PDF ou TXT de até 20 MB.')}arquivoExternoPendente=f;$('extArquivoInfo').textContent='Arquivo selecionado: '+f.name+'. Preencha os dados do contrato manualmente.'}
-async function salvarExterno(){let id=$('extId').value,edicao=!!id;if(!pode('contratos',edicao?'editar':'criar'))return toast('Acesso restrito.');if(!$('extNome').value.trim()||!$('extFim').value)return toast('Informe título e vencimento.');id=id||'ext_'+Date.now()+'_'+Math.random().toString(36).slice(2);let antigo=contratosExternos.find(x=>x.id===id),arquivoNome=antigo?.arquivoNome||'';if(arquivoExternoPendente){try{await arquivoOp('guardar',id,arquivoExternoPendente);arquivoNome=arquivoExternoPendente.name}catch(e){return toast('Falha ao enviar o arquivo: '+msgErro(e))}}let x={id,arquivoNome,atualizado:Date.now()};for(let k of ['nome','contratante','contratada','valor','assinatura','inicio','fim','notas'])x[k]=$('ext'+k[0].toUpperCase()+k.slice(1)).value.trim();x.valor=moeda(x.valor);contratosExternos=contratosExternos.filter(a=>a.id!==id);contratosExternos.push(x);save();arquivoExternoPendente=null;abrir('externos');toast('Contrato externo salvo.')}
+async function salvarExterno(){let id=$('extId').value,edicao=!!id;if(!pode('contratos',edicao?'editar':'criar'))return toast('Acesso restrito.');if(!$('extNome').value.trim()||!$('extFim').value)return toast('Informe título e vencimento.');id=id||'ext_'+Date.now()+'_'+Math.random().toString(36).slice(2);let antigo=contratosExternos.find(x=>x.id===id),arquivoNome=antigo?.arquivoNome||'';if(arquivoExternoPendente){try{await arquivoOp('guardar',id,arquivoExternoPendente);arquivoNome=arquivoExternoPendente.name}catch(e){return toast('Falha ao enviar o arquivo: '+msgErro(e))}}let x={id,arquivoNome,atualizado:Date.now()};if(antigo?.aprovadoJuridico){if(arquivoExternoPendente===null&&!$('extArquivo').files[0])x.aprovadoJuridico=antigo.aprovadoJuridico;else arquivoOp('excluir',id+ORIGINAL_SUFIXO).catch(()=>{})}for(let k of ['nome','contratante','contratada','valor','assinatura','inicio','fim','notas'])x[k]=$('ext'+k[0].toUpperCase()+k.slice(1)).value.trim();x.valor=moeda(x.valor);contratosExternos=contratosExternos.filter(a=>a.id!==id);contratosExternos.push(x);save();arquivoExternoPendente=null;abrir('externos');toast('Contrato externo salvo.')}
 function prazoExterno(x){let hoje=new Date();hoje.setHours(0,0,0,0);let dias=Math.ceil((new Date(x.fim+'T00:00:00')-hoje)/86400000);return dias<0?'Vencido':dias<=60?'Vence em '+dias+' dia(s)':'Vigente'}
-function renderExternos(){$('extTotal').textContent=contratosExternos.length;$('extVigentes').textContent=contratosExternos.filter(x=>prazoExterno(x)==='Vigente').length;$('extVencendo').textContent=contratosExternos.filter(x=>prazoExterno(x).startsWith('Vence em')).length;$('extVencidos').textContent=contratosExternos.filter(x=>prazoExterno(x)==='Vencido').length;let q=$('extBusca').value.toLowerCase();$('extLista').innerHTML=contratosExternos.filter(x=>(x.nome+' '+x.contratante+' '+x.contratada).toLowerCase().includes(q)).sort((a,b)=>a.fim.localeCompare(b.fim)).map(x=>`<article class="bg-white border rounded-xl p-5 flex flex-wrap justify-between gap-4"><div><h3 class="font-bold">${esc(x.nome)}</h3><p class="text-sm text-slate-600">${esc(x.contratante||'Contratante não informado')} → ${esc(x.contratada||'Contratada não informada')}</p><p class="text-sm">Valor: ${esc(x.valor||'—')} · Início: ${esc(dataBR(x.inicio)||'—')} · Vencimento: <b>${esc(dataBR(x.fim))}</b> · ${esc(prazoExterno(x))}</p><p class="text-xs text-slate-500">${esc(x.arquivoNome||'Sem arquivo')}</p></div><div class="flex flex-wrap gap-2 items-center">${x.arquivoNome?`<button class="ext-ver bg-blue-600 text-white rounded-lg px-3 py-2 text-sm" data-id="${esc(x.id)}">Ver</button>`:''}${x.arquivoNome?`<button class="ext-abrir bg-blue-50 text-blue-700 rounded-lg px-3 py-2 text-sm" data-id="${esc(x.id)}">Baixar arquivo</button>`:''}<button class="ext-editar border rounded-lg px-3 py-2 text-sm" data-id="${esc(x.id)}">Editar</button><button class="ext-excluir text-red-700 border rounded-lg px-3 py-2 text-sm" data-id="${esc(x.id)}">Excluir</button></div></article>`).join('')||'<p class="bg-white p-8 text-center rounded-xl border text-slate-500">Nenhum contrato externo encontrado.</p>'}
+function renderExternos(){$('extTotal').textContent=contratosExternos.length;$('extVigentes').textContent=contratosExternos.filter(x=>prazoExterno(x)==='Vigente').length;$('extVencendo').textContent=contratosExternos.filter(x=>prazoExterno(x).startsWith('Vence em')).length;$('extVencidos').textContent=contratosExternos.filter(x=>prazoExterno(x)==='Vencido').length;let q=$('extBusca').value.toLowerCase();$('extLista').innerHTML=contratosExternos.filter(x=>(x.nome+' '+x.contratante+' '+x.contratada).toLowerCase().includes(q)).sort((a,b)=>a.fim.localeCompare(b.fim)).map(x=>`<article class="bg-white border rounded-xl p-5 flex flex-wrap justify-between gap-4"><div><h3 class="font-bold">${esc(x.nome)}</h3><p class="text-sm text-slate-600">${esc(x.contratante||'Contratante não informado')} → ${esc(x.contratada||'Contratada não informada')}</p><p class="text-sm">Valor: ${esc(x.valor||'—')} · Início: ${esc(dataBR(x.inicio)||'—')} · Vencimento: <b>${esc(dataBR(x.fim))}</b> · ${esc(prazoExterno(x))}</p><p class="text-xs text-slate-500">${esc(x.arquivoNome||'Sem arquivo')}</p></div><div class="flex flex-wrap gap-2 items-center">${x.arquivoNome?`<button class="ext-ver bg-blue-600 text-white rounded-lg px-3 py-2 text-sm" data-id="${esc(x.id)}">Ver</button>`:''}${x.arquivoNome?`<button class="ext-abrir bg-blue-50 text-blue-700 rounded-lg px-3 py-2 text-sm" data-id="${esc(x.id)}">Baixar arquivo</button>`:''}${x.aprovadoJuridico?`<span class="inline-flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg px-3 py-2 text-sm font-semibold" title="Aprovado por ${esc(x.aprovadoJuridico.nome)} (OAB ${esc(x.aprovadoJuridico.oab)})">✓ Aprovado pelo jurídico em ${esc(new Date(x.aprovadoJuridico.em).toLocaleDateString('pt-BR'))}${pode('contratos','editar')?`<button class="ext-desaprovar underline text-xs font-normal text-emerald-700" data-id="${esc(x.id)}" title="Remover o carimbo e voltar ao arquivo original">desfazer</button>`:''}</span>`:(/\.pdf$/i.test(x.arquivoNome||'')&&pode('contratos','editar')?`<button class="ext-aprovar bg-emerald-600 text-white rounded-lg px-3 py-2 text-sm" data-id="${esc(x.id)}">Aprovado pelo jurídico</button>`:'')}<button class="ext-editar border rounded-lg px-3 py-2 text-sm" data-id="${esc(x.id)}">Editar</button><button class="ext-excluir text-red-700 border rounded-lg px-3 py-2 text-sm" data-id="${esc(x.id)}">Excluir</button></div></article>`).join('')||'<p class="bg-white p-8 text-center rounded-xl border text-slate-500">Nenhum contrato externo encontrado.</p>'}
+// ===== Carimbo "Aprovado pelo jurídico" =====
+const ORIGINAL_SUFIXO='__original';
+let pdfLibCarregando=null;
+function carregarPdfLib(){if(window.PDFLib)return Promise.resolve(window.PDFLib);return pdfLibCarregando=pdfLibCarregando||new Promise((ok,erro)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';sc.onload=()=>ok(window.PDFLib);sc.onerror=()=>{pdfLibCarregando=null;erro(new Error('Não foi possível carregar o gerador de PDF. Verifique a internet.'))};document.head.appendChild(sc)})}
+// Calcula o tamanho do texto em volta do círculo: diminui a fonte até o nome caber em até 300° do anel.
+function arcoCarimbo(nome,medir,raio,tamMax){let tam=tamMax,esp,total;for(;tam>3;tam-=0.25){esp=tam*0.12;total=[...nome].reduce((s,c)=>s+medir(c,tam),0)+esp*Math.max(0,[...nome].length-1);if(total/raio<=Math.PI*300/180)break}return{tam,esp,ang:total/raio}}
+function desenharPreviaCarimbo(){const cv=$('previaCarimbo');if(!cv)return;const g=cv.getContext('2d'),nome=($('cfgAdvNome').value||'NOME DO ADVOGADO').trim().toUpperCase(),oab=($('cfgAdvOab').value||'00.000').trim().toUpperCase();g.clearRect(0,0,150,172);const cx=75,cy=75,R=66,r=R*0.6,cor='#1e3a8a';g.strokeStyle=cor;g.fillStyle=cor;g.lineWidth=2.5;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,R-4,0,7);g.stroke();g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();const rt=(R-4+r)/2;const med=(c,t)=>{g.font=`bold ${t}px Helvetica,Arial,sans-serif`;return g.measureText(c).width};const a=arcoCarimbo(nome,med,rt,R*0.22);g.font=`bold ${a.tam}px Helvetica,Arial,sans-serif`;g.textBaseline='middle';g.textAlign='center';let th=-Math.PI/2-a.ang/2;for(const c of nome){const w=med(c,a.tam);th+=w/2/rt;g.save();g.translate(cx+rt*Math.cos(th),cy+rt*Math.sin(th));g.rotate(th+Math.PI/2);g.font=`bold ${a.tam}px Helvetica,Arial,sans-serif`;g.fillText(c,0,0);g.restore();th+=(w/2+a.esp)/rt}g.font=`bold ${r*0.5}px Helvetica,Arial,sans-serif`;g.fillText('OAB',cx,cy-r*0.22);let t2=r*0.34;g.font=`bold ${t2}px Helvetica,Arial,sans-serif`;while(g.measureText(oab).width>r*1.6&&t2>5){t2-=0.5;g.font=`bold ${t2}px Helvetica,Arial,sans-serif`}g.fillText(oab,cx,cy+r*0.3);g.font=`bold ${R*0.3}px Helvetica,Arial,sans-serif`;g.fillText('DE ACORDO',cx,cy+R+R*0.18+R*0.15)}
+// Desenha o carimbo em cada página do PDF (canto inferior direito, respeitando páginas giradas).
+async function carimbarPdf(blob,adv){
+  const {PDFDocument,StandardFonts,rgb,degrees}=await carregarPdfLib();
+  const doc=await PDFDocument.load(await blob.arrayBuffer(),{ignoreEncryption:true});
+  const fonte=await doc.embedFont(StandardFonts.HelveticaBold),cor=rgb(0.12,0.23,0.54),op=0.9;
+  const limpar=t=>[...String(t).toUpperCase()].map(c=>{try{fonte.encodeText(c);return c}catch(e){const s=c.normalize('NFD').replace(/[̀-ͯ]/g,'');try{fonte.encodeText(s);return s}catch(_){return ''}}}).join('');
+  const nome=limpar(adv.nome),oab=limpar(adv.oab),med=(c,t)=>fonte.widthOfTextAtSize(c,t);
+  for(const pg of doc.getPages()){
+    const cb=pg.getCropBox(),rot=((pg.getRotation().angle%360)+360)%360,vira=rot===90||rot===270;
+    const W=vira?cb.height:cb.width,H=vira?cb.width:cb.height;
+    // converte coordenadas "como a página aparece" para as coordenadas internas do PDF
+    const pt=(vx,vy)=>rot===90?{x:cb.x+cb.width-vy,y:cb.y+vx}:rot===180?{x:cb.x+cb.width-vx,y:cb.y+cb.height-vy}:rot===270?{x:cb.x+vy,y:cb.y+cb.height-vx}:{x:cb.x+vx,y:cb.y+vy};
+    const R=Math.max(28,Math.min(46,Math.min(W,H)*0.075)),r=R*0.6,m=Math.max(14,Math.min(W,H)*0.03),tDA=R*0.3,cx=W-m-R,cy=m+tDA+R*0.18+R,c0=pt(cx,cy);
+    pg.drawCircle({x:c0.x,y:c0.y,size:R,borderColor:cor,borderWidth:R*0.045,borderOpacity:op,color:rgb(1,1,1),opacity:0.55});
+    pg.drawCircle({x:c0.x,y:c0.y,size:R-R*0.07,borderColor:cor,borderWidth:R*0.02,borderOpacity:op});
+    pg.drawCircle({x:c0.x,y:c0.y,size:r,borderColor:cor,borderWidth:R*0.025,borderOpacity:op});
+    const txt=(t,vx,vy,tam,angV)=>{const p=pt(vx,vy);pg.drawText(t,{x:p.x,y:p.y,size:tam,font:fonte,color:cor,opacity:op,rotate:degrees(angV+rot)})};
+    // nome em volta do círculo, centralizado no alto, lido da esquerda para a direita
+    const rt=(R-R*0.07+r)/2,a=arcoCarimbo(nome,med,rt,R*0.22),base=rt-a.tam*0.35;
+    let th=Math.PI/2+a.ang/2;
+    for(const c of nome){const w=med(c,a.tam),tc=th-w/2/rt;if(c.trim()){const px=cx+base*Math.cos(tc)-(w/2)*Math.sin(tc),py=cy+base*Math.sin(tc)+(w/2)*Math.cos(tc);txt(c,px,py,a.tam,tc*180/Math.PI-90)}th-=(w+a.esp)/rt}
+    // centro: OAB e o número
+    const t1=r*0.5;txt('OAB',cx-med('OAB',t1)/2,cy+r*0.05,t1,0);
+    let t2=r*0.34;while(med(oab,t2)>r*1.6&&t2>4)t2-=0.25;txt(oab,cx-med(oab,t2)/2,cy-r*0.45,t2,0);
+    txt('DE ACORDO',cx-med('DE ACORDO',tDA)/2,cy-R-R*0.18-tDA*0.75,tDA,0);
+  }
+  return new Blob([await doc.save()],{type:'application/pdf'});
+}
+async function aprovarJuridico(id,btn){
+  if(!pode('contratos','editar'))return toast('Acesso restrito.');
+  const x=contratosExternos.find(c=>c.id===id);if(!x)return;
+  const adv=advogadoJuridico;
+  if(!adv?.nome||!adv?.oab)return toast('Cadastre o nome e a OAB do advogado em Configurações antes de aprovar.');
+  if(!confirm(`Marcar "${x.nome}" como aprovado pelo jurídico?\n\nO carimbo de ${adv.nome} (OAB ${adv.oab}) será aplicado no canto inferior direito de todas as páginas do PDF.`))return;
+  const txtBtn=btn?.textContent;if(btn){btn.disabled=true;btn.textContent='Aplicando carimbo…'}
+  try{
+    const f=await arquivoOp('ler',id);if(!f)throw new Error('Arquivo não encontrado.');
+    const carimbado=await carimbarPdf(f,adv);
+    await arquivoOp('guardar',id+ORIGINAL_SUFIXO,new File([f],x.arquivoNome||'contrato.pdf',{type:'application/pdf'}));
+    await arquivoOp('guardar',id,new File([carimbado],x.arquivoNome||'contrato.pdf',{type:'application/pdf'}));
+    x.aprovadoJuridico={nome:adv.nome,oab:adv.oab,em:Date.now(),por:atual?.nome||''};x.atualizado=Date.now();
+    save();renderExternos();toast('Contrato aprovado pelo jurídico e carimbado.');
+  }catch(e){console.error(e);if(btn){btn.disabled=false;btn.textContent=txtBtn}toast('Não foi possível carimbar o PDF: '+(e?.message||e))}
+}
+async function desfazerAprovacao(id){
+  if(!pode('contratos','editar'))return toast('Acesso restrito.');
+  const x=contratosExternos.find(c=>c.id===id);if(!x?.aprovadoJuridico)return;
+  if(!confirm('Remover a aprovação do jurídico e voltar ao arquivo original, sem carimbo?'))return;
+  try{
+    const orig=await arquivoOp('ler',id+ORIGINAL_SUFIXO);if(!orig)return toast('Arquivo original não encontrado.');
+    await arquivoOp('guardar',id,new File([orig],x.arquivoNome||'contrato.pdf',{type:'application/pdf'}));
+    await arquivoOp('excluir',id+ORIGINAL_SUFIXO);
+    delete x.aprovadoJuridico;x.atualizado=Date.now();save();renderExternos();toast('Aprovação removida.');
+  }catch(e){toast('Falha ao desfazer: '+(e?.message||e))}
+}
 async function verExterno(id){const c=contratosExternos.find(x=>x.id===id),nome=c?.arquivoNome||'contrato.pdf';let ov=document.createElement('div');ov.id='extVisualizador';ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.75);display:flex;flex-direction:column;padding:16px';ov.innerHTML=`<div style="background:#fff;border-radius:12px 12px 0 0;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c?.nome||'Contrato')} · <span style="font-weight:400;color:#64748b">${esc(nome)}</span></b><div style="display:flex;gap:8px;flex-shrink:0"><button type="button" class="ext-vis-baixar bg-blue-50 text-blue-700 rounded-lg px-3 py-2 text-sm">Baixar</button><button type="button" class="ext-vis-fechar border rounded-lg px-3 py-2 text-sm">Fechar ✕</button></div></div><div class="ext-vis-corpo" style="flex:1;background:#f1f5f9;border-radius:0 0 12px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden"><p style="color:#64748b">Carregando arquivo…</p></div>`;document.body.appendChild(ov);let url=null;const fechar=()=>{ov.remove();document.removeEventListener('keydown',tecla);if(url)URL.revokeObjectURL(url)},tecla=e=>{if(e.key==='Escape')fechar()};document.addEventListener('keydown',tecla);ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.ext-vis-fechar'))fechar();else if(e.target.closest('.ext-vis-baixar'))baixarExterno(id)});try{let f=await arquivoOp('ler',id);if(!document.body.contains(ov))return;if(!f){fechar();return toast('Arquivo não encontrado.')}const ext=nome.toLowerCase().split('.').pop(),tipo=ext==='pdf'?'application/pdf':ext==='txt'?'text/plain;charset=utf-8':(f.type||'application/octet-stream');url=URL.createObjectURL(new Blob([f],{type:tipo}));const corpo=ov.querySelector('.ext-vis-corpo');if(tipo==='application/pdf'||tipo.startsWith('text/')||tipo.startsWith('image/'))corpo.innerHTML=`<iframe src="${url}" title="${esc(nome)}" style="width:100%;height:100%;border:0;background:#fff;border-radius:0 0 12px 12px"></iframe>`;else corpo.innerHTML='<p style="color:#64748b;padding:24px;text-align:center">Este tipo de arquivo não pode ser visualizado aqui. Use o botão Baixar.</p>'}catch(e){fechar();toast('Falha ao abrir arquivo.')}}
 async function baixarExterno(id){try{let f=await arquivoOp('ler',id);if(!f)return toast('Arquivo não encontrado.');let url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=contratosExternos.find(x=>x.id===id)?.arquivoNome||'contrato.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){toast('Falha ao recuperar arquivo.')}}
-async function excluirExterno(id){if(!pode('contratos','excluir'))return toast('Acesso restrito.');if(!confirm('Excluir o contrato externo e seu arquivo?'))return;try{await arquivoOp('excluir',id)}catch(e){return toast('Falha ao excluir arquivo.')}contratosExternos=contratosExternos.filter(x=>x.id!==id);save();renderExternos();toast('Contrato externo excluído.')}
+async function excluirExterno(id){if(!pode('contratos','excluir'))return toast('Acesso restrito.');if(!confirm('Excluir o contrato externo e seu arquivo?'))return;try{await arquivoOp('excluir',id);await arquivoOp('excluir',id+ORIGINAL_SUFIXO)}catch(e){return toast('Falha ao excluir arquivo.')}contratosExternos=contratosExternos.filter(x=>x.id!==id);save();renderExternos();toast('Contrato externo excluído.')}
 
 function render(){
   let hoje=new Date();hoje.setHours(0,0,0,0);
@@ -3270,6 +3343,8 @@ document.addEventListener('click',e=>{
   let btn=e.target.closest('#novoExterno');if(btn){novoExterno();return;}
   btn=e.target.closest('#salvarExterno');if(btn){salvarExterno();return;}
   btn=e.target.closest('.ext-editar');if(btn){let x=contratosExternos.find(y=>y.id===btn.dataset.id);if(x)novoExterno(x);return;}
+  btn=e.target.closest('.ext-aprovar');if(btn){aprovarJuridico(btn.dataset.id,btn);return;}
+  btn=e.target.closest('.ext-desaprovar');if(btn){desfazerAprovacao(btn.dataset.id);return;}
   btn=e.target.closest('.ext-ver');if(btn){verExterno(btn.dataset.id);return;}
   btn=e.target.closest('.ext-abrir');if(btn){baixarExterno(btn.dataset.id);return;}
   btn=e.target.closest('.ext-excluir');if(btn){excluirExterno(btn.dataset.id);return;}
@@ -3392,6 +3467,13 @@ $('logoSistemaArquivo').addEventListener('change',async e=>{
   logoSistemaMemoria=url;aplicarLogoSistema();e.target.value='';
   try{localStorage.setItem('partnerLogoSistema',url)}catch(err){try{localStorage.removeItem('partnerLogoSistema')}catch(_){}}
   await salvarConfig('logoSistema',url);toast('Logomarca do sistema atualizada.');
+});
+['cfgAdvNome','cfgAdvOab'].forEach(i=>$(i).addEventListener('input',desenharPreviaCarimbo));
+$('salvarAdvogado').addEventListener('click',async()=>{
+  if(!pode('configuracoes'))return toast('Você não possui permissão para alterar as configurações.');
+  const nome=$('cfgAdvNome').value.trim().replace(/\s+/g,' '),oab=$('cfgAdvOab').value.trim().replace(/\s+/g,' ');
+  if(!nome||!oab)return toast('Informe o nome e o número da OAB do advogado.');
+  advogadoJuridico={nome,oab};await salvarConfig('advogado',advogadoJuridico);toast('Dados do advogado salvos.');
 });
 $('restaurarLogoSistema').addEventListener('click',async()=>{
   if(!pode('configuracoes'))return toast('Você não possui permissão para alterar as configurações.');
