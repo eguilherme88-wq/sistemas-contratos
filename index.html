@@ -782,7 +782,7 @@
             <div class="md:col-span-2"><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Nome do advogado</label><input id="cfgAdvNome" class="w-full border rounded-xl px-3 py-2.5 text-sm bg-white" placeholder="Ex.: Maria da Silva Souza" maxlength="80"></div>
             <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Número da OAB</label><input id="cfgAdvOab" class="w-full border rounded-xl px-3 py-2.5 text-sm bg-white" placeholder="Ex.: SC 12.345" maxlength="20"></div>
           </div>
-          <div class="flex flex-wrap items-center gap-4"><button type="button" id="salvarAdvogado" class="bg-blue-600 text-white font-bold rounded-lg px-4 py-2 text-sm">Salvar dados do advogado</button><canvas id="previaCarimbo" width="150" height="150" class="bg-white rounded-xl border" title="Prévia do carimbo"></canvas></div>
+          <div class="flex flex-wrap items-center gap-4"><button type="button" id="salvarAdvogado" class="bg-blue-600 text-white font-bold rounded-lg px-4 py-2 text-sm">Salvar dados do advogado</button><canvas id="previaCarimbo" width="150" height="172" class="bg-white rounded-xl border" title="Prévia do carimbo"></canvas></div>
         </div>
       </div>
     </section>
@@ -2814,7 +2814,7 @@ let pdfLibCarregando=null;
 function carregarPdfLib(){if(window.PDFLib)return Promise.resolve(window.PDFLib);return pdfLibCarregando=pdfLibCarregando||new Promise((ok,erro)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';sc.onload=()=>ok(window.PDFLib);sc.onerror=()=>{pdfLibCarregando=null;erro(new Error('Não foi possível carregar o gerador de PDF. Verifique a internet.'))};document.head.appendChild(sc)})}
 // Calcula o tamanho do texto em volta do círculo: diminui a fonte até o nome caber em até 300° do anel.
 function arcoCarimbo(nome,medir,raio,tamMax){let tam=tamMax,esp,total;for(;tam>3;tam-=0.25){esp=tam*0.12;total=[...nome].reduce((s,c)=>s+medir(c,tam),0)+esp*Math.max(0,[...nome].length-1);if(total/raio<=Math.PI*300/180)break}return{tam,esp,ang:total/raio}}
-function desenharPreviaCarimbo(){const cv=$('previaCarimbo');if(!cv)return;const g=cv.getContext('2d'),nome=($('cfgAdvNome').value||'NOME DO ADVOGADO').trim().toUpperCase(),oab=($('cfgAdvOab').value||'00.000').trim().toUpperCase();g.clearRect(0,0,150,150);const cx=75,cy=75,R=66,r=R*0.6,cor='#1e3a8a';g.strokeStyle=cor;g.fillStyle=cor;g.lineWidth=2.5;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,R-4,0,7);g.stroke();g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();const rt=(R-4+r)/2;const med=(c,t)=>{g.font=`bold ${t}px Helvetica,Arial,sans-serif`;return g.measureText(c).width};const a=arcoCarimbo(nome,med,rt,R*0.22);g.font=`bold ${a.tam}px Helvetica,Arial,sans-serif`;g.textBaseline='middle';g.textAlign='center';let th=-Math.PI/2-a.ang/2;for(const c of nome){const w=med(c,a.tam);th+=w/2/rt;g.save();g.translate(cx+rt*Math.cos(th),cy+rt*Math.sin(th));g.rotate(th+Math.PI/2);g.font=`bold ${a.tam}px Helvetica,Arial,sans-serif`;g.fillText(c,0,0);g.restore();th+=(w/2+a.esp)/rt}g.font=`bold ${r*0.5}px Helvetica,Arial,sans-serif`;g.fillText('OAB',cx,cy-r*0.22);let t2=r*0.34;g.font=`bold ${t2}px Helvetica,Arial,sans-serif`;while(g.measureText(oab).width>r*1.6&&t2>5){t2-=0.5;g.font=`bold ${t2}px Helvetica,Arial,sans-serif`}g.fillText(oab,cx,cy+r*0.3)}
+function desenharPreviaCarimbo(){const cv=$('previaCarimbo');if(!cv)return;const g=cv.getContext('2d'),nome=($('cfgAdvNome').value||'NOME DO ADVOGADO').trim().toUpperCase(),oab=($('cfgAdvOab').value||'00.000').trim().toUpperCase();g.clearRect(0,0,150,172);const cx=75,cy=75,R=66,r=R*0.6,cor='#1e3a8a';g.strokeStyle=cor;g.fillStyle=cor;g.lineWidth=2.5;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,R-4,0,7);g.stroke();g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();const rt=(R-4+r)/2;const med=(c,t)=>{g.font=`bold ${t}px Helvetica,Arial,sans-serif`;return g.measureText(c).width};const a=arcoCarimbo(nome,med,rt,R*0.22);g.font=`bold ${a.tam}px Helvetica,Arial,sans-serif`;g.textBaseline='middle';g.textAlign='center';let th=-Math.PI/2-a.ang/2;for(const c of nome){const w=med(c,a.tam);th+=w/2/rt;g.save();g.translate(cx+rt*Math.cos(th),cy+rt*Math.sin(th));g.rotate(th+Math.PI/2);g.font=`bold ${a.tam}px Helvetica,Arial,sans-serif`;g.fillText(c,0,0);g.restore();th+=(w/2+a.esp)/rt}g.font=`bold ${r*0.5}px Helvetica,Arial,sans-serif`;g.fillText('OAB',cx,cy-r*0.22);let t2=r*0.34;g.font=`bold ${t2}px Helvetica,Arial,sans-serif`;while(g.measureText(oab).width>r*1.6&&t2>5){t2-=0.5;g.font=`bold ${t2}px Helvetica,Arial,sans-serif`}g.fillText(oab,cx,cy+r*0.3);g.font=`bold ${R*0.3}px Helvetica,Arial,sans-serif`;g.fillText('DE ACORDO',cx,cy+R+R*0.18+R*0.15)}
 // Desenha o carimbo em cada página do PDF (canto inferior direito, respeitando páginas giradas).
 async function carimbarPdf(blob,adv){
   const {PDFDocument,StandardFonts,rgb,degrees}=await carregarPdfLib();
@@ -2827,7 +2827,7 @@ async function carimbarPdf(blob,adv){
     const W=vira?cb.height:cb.width,H=vira?cb.width:cb.height;
     // converte coordenadas "como a página aparece" para as coordenadas internas do PDF
     const pt=(vx,vy)=>rot===90?{x:cb.x+cb.width-vy,y:cb.y+vx}:rot===180?{x:cb.x+cb.width-vx,y:cb.y+cb.height-vy}:rot===270?{x:cb.x+vy,y:cb.y+cb.height-vx}:{x:cb.x+vx,y:cb.y+vy};
-    const R=Math.max(28,Math.min(46,Math.min(W,H)*0.075)),r=R*0.6,m=Math.max(14,Math.min(W,H)*0.03),cx=W-m-R,cy=m+R,c0=pt(cx,cy);
+    const R=Math.max(28,Math.min(46,Math.min(W,H)*0.075)),r=R*0.6,m=Math.max(14,Math.min(W,H)*0.03),tDA=R*0.3,cx=W-m-R,cy=m+tDA+R*0.18+R,c0=pt(cx,cy);
     pg.drawCircle({x:c0.x,y:c0.y,size:R,borderColor:cor,borderWidth:R*0.045,borderOpacity:op,color:rgb(1,1,1),opacity:0.55});
     pg.drawCircle({x:c0.x,y:c0.y,size:R-R*0.07,borderColor:cor,borderWidth:R*0.02,borderOpacity:op});
     pg.drawCircle({x:c0.x,y:c0.y,size:r,borderColor:cor,borderWidth:R*0.025,borderOpacity:op});
@@ -2839,6 +2839,7 @@ async function carimbarPdf(blob,adv){
     // centro: OAB e o número
     const t1=r*0.5;txt('OAB',cx-med('OAB',t1)/2,cy+r*0.05,t1,0);
     let t2=r*0.34;while(med(oab,t2)>r*1.6&&t2>4)t2-=0.25;txt(oab,cx-med(oab,t2)/2,cy-r*0.45,t2,0);
+    txt('DE ACORDO',cx-med('DE ACORDO',tDA)/2,cy-R-R*0.18-tDA*0.75,tDA,0);
   }
   return new Blob([await doc.save()],{type:'application/pdf'});
 }
