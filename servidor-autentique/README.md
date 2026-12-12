@@ -64,3 +64,17 @@ Depois disso, cada usuário entra no sistema com e-mail e senha, clica no ícone
 No Windows, o reconhecimento facial depende do **Windows Hello**, configurado em *Configurações → Contas → Opções de entrada*. O rosto só funciona com uma câmera compatível com o Windows Hello. Sem ela, o Windows pede a digital ou o PIN.
 
 Rotas: `POST /passkey/registro/opcoes`, `POST /passkey/registro/concluir` (estas duas exigem o ID token do Firebase), `POST /passkey/login/opcoes` e `POST /passkey/login/concluir`.
+
+### Reconhecimento pela câmera comum (sem Windows Hello)
+
+Para computadores sem câmera compatível com o Windows Hello, o sistema também aceita o rosto pela webcam comum, **somente em computadores autorizados**:
+
+- O usuário entra com e-mail e senha, clica no ícone de rosto no topo e escolhe **Cadastrar meu rosto pela câmera neste computador**. A câmera pede para olhar de frente, virar o rosto para os dois lados e voltar ao centro (isso barra uma foto parada).
+- O navegador calcula uma medida numérica do rosto (biblioteca face-api.js); a foto não é guardada. O worker grava a medida na coleção `rostos` e devolve uma chave secreta, que fica só naquele computador.
+- No acesso, o worker confere a chave do computador, compara a medida (limite `LIMIAR_ROSTO = 0.45`) e bloqueia o acesso pela câmera por 15 minutos depois de 5 tentativas sem reconhecer.
+
+É menos seguro que o Windows Hello: um vídeo da pessoa, mostrado no próprio computador autorizado, pode enganar a câmera. Use em computadores de uso pessoal.
+
+Para ativar, cole o `worker.js` atualizado na Cloudflare e publique o `firestore.rules` atualizado (coleção `rostos`).
+
+Rotas: `POST /rosto/cadastrar` (exige o ID token do Firebase) e `POST /rosto/entrar`.

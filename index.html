@@ -442,6 +442,7 @@
       <div id="facialLoginBox" class="hidden">
         <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider"><span class="flex-1 h-px bg-slate-200"></span>ou<span class="flex-1 h-px bg-slate-200"></span></div>
         <button type="button" id="btnFacialLogin" class="mt-3 w-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2"><span class="w-5 h-5"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1M15 10v1M12 10v3.5h-1"/><path d="M9.5 16.5a4 4 0 0 0 5 0"/></svg></span><span>Entrar com reconhecimento facial ou digital</span></button>
+        <button type="button" id="btnRostoLogin" class="hidden mt-3 w-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2"><span class="w-5 h-5"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span>Entrar com o rosto pela câmera</span></button>
       </div>
       <button type="button" id="instalarLogin" class="w-full text-xs font-semibold text-blue-600 hover:underline flex items-center justify-center gap-1.5 pt-1"><svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>Instalar aplicativo neste dispositivo</button>
     </div>
@@ -1328,10 +1329,30 @@
     <p class="text-sm text-slate-600">Entre sem digitar a senha, usando o reconhecimento do próprio aparelho: <b>Windows Hello</b> no computador, <b>Face ID</b> no iPhone e iPad, ou o <b>digital</b> no Android (na maioria dos Androids o rosto não é aceito para isso, e o celular pede a digital). A imagem do rosto e a digital não saem do aparelho e não são enviadas ao sistema.</p>
     <div id="facialAviso" class="hidden text-sm rounded-xl p-3 border"></div>
     <button type="button" id="facialAtivar" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 rounded-xl">Ativar neste aparelho</button>
+    <button type="button" id="facialOutro" class="hidden w-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold py-3 rounded-xl">Usar o celular ou o Gerenciador de senhas do Google</button>
+    <div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50">
+      <h3 class="text-sm font-bold text-slate-800">Pela câmera comum do computador</h3>
+      <p class="text-xs text-slate-600">Para computadores sem Windows Hello. O rosto passa a valer <b>somente neste computador</b>, que fica autorizado para o seu usuário. A câmera pede um movimento da cabeça para confirmar que é uma pessoa real. A foto não é guardada: só uma medida numérica do rosto. É menos seguro que o Windows Hello; use apenas em computador de uso pessoal.</p>
+      <button type="button" id="facialCamera" class="w-full bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold py-2.5 rounded-xl">Cadastrar meu rosto pela câmera neste computador</button>
+    </div>
     <div>
       <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Aparelhos cadastrados</h3>
       <div id="facialLista" class="divide-y divide-slate-100 border border-slate-200 rounded-xl text-sm"></div>
     </div>
+  </div>
+</div>
+<div id="rostoModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] p-4 overflow-auto hidden items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="rostoTitulo">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-4">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="rostoTitulo" class="text-lg font-extrabold text-slate-900">Reconhecimento pela câmera</h2>
+      <button type="button" id="rostoCancelar" class="text-slate-400 hover:text-slate-700 text-2xl leading-none" aria-label="Cancelar">×</button>
+    </div>
+    <div class="relative w-full aspect-[4/3] bg-slate-900 rounded-xl overflow-hidden grid place-items-center">
+      <video id="rostoVideo" autoplay muted playsinline class="absolute inset-0 w-full h-full object-cover" style="transform:scaleX(-1)"></video>
+      <div id="rostoGuia" class="relative z-10 w-[52%] h-[72%] rounded-[50%] border-[3px] border-dashed border-amber-400 transition-colors" style="box-shadow:0 0 0 9999px rgba(0,0,0,.35)"></div>
+    </div>
+    <div id="rostoStatus" class="text-sm font-semibold text-center rounded-xl p-3 bg-slate-100 text-slate-700" aria-live="polite">Iniciando câmera...</div>
+    <div class="flex gap-2 justify-center" aria-hidden="true"><span id="rostoP1" class="h-1.5 w-14 rounded-full bg-slate-200"></span><span id="rostoP2" class="h-1.5 w-14 rounded-full bg-slate-200"></span><span id="rostoP3" class="h-1.5 w-14 rounded-full bg-slate-200"></span></div>
   </div>
 </div>
 <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 p-4 overflow-auto items-center justify-center flex transition-all opacity-0 pointer-events-none" id="overlay">
@@ -4226,12 +4247,19 @@ function nomeAparelho(){
   return so+(nav?' · '+nav:'');
 }
 const erroFacial=e=>e?.name==='NotAllowedError'?'Reconhecimento cancelado ou não confirmado.':e?.name==='InvalidStateError'?'Este aparelho já está cadastrado para o seu usuário.':(e?.message||String(e));
+const ehWindows=()=>/Windows/.test(navigator.userAgent);
+// Explicação quando o Windows Hello recusa o cadastro ("Não é possível usar seu dispositivo com este site").
+const AJUDA_WINDOWS_HELLO='O Windows não aceitou criar a chave neste computador. Isso acontece quando o Windows Hello não está configurado ou quando a câmera não é compatível: o reconhecimento facial do Windows só funciona com câmera infravermelha (Windows Hello), e a webcam comum não serve. Para resolver: (1) em Configurações → Contas → Opções de entrada, configure o PIN do Windows Hello (e o Reconhecimento facial, se aparecer como disponível) e tente de novo; ou (2) toque no botão abaixo para guardar a chave no celular (lendo um QR Code) ou no Gerenciador de senhas do Google.';
 
 // --- tela de acesso ---
 async function prepararLoginFacial(){
-  if(!await facialDisponivelNoAparelho())return;
+  const disp=await facialDisponivelNoAparelho(),cam=!!rostoLocal();
+  if(!disp&&!cam)return;
   if(!servidorFacial()){try{const d=await fdb.collection('publico').doc('login').get();if(d.exists&&d.data().servidor)localStorage.setItem('partnerServidorLogin',d.data().servidor)}catch(e){}}
-  if(servidorFacial())$('facialLoginBox').classList.remove('hidden');
+  if(!servidorFacial())return;
+  $('btnFacialLogin').classList.toggle('hidden',!disp);
+  $('btnRostoLogin').classList.toggle('hidden',!cam);
+  $('facialLoginBox').classList.remove('hidden');
 }
 async function loginFacial(){
   const b=$('btnFacialLogin'),erro=t=>{$('loginError').textContent=t;$('loginError').style.display='block'};
@@ -4250,10 +4278,10 @@ async function loginFacial(){
 // --- janela de gerenciamento (depois do login) ---
 function avisoFacial(t,tipo='info'){const a=$('facialAviso');if(!t){a.classList.add('hidden');return}a.textContent=t;a.className='text-sm rounded-xl p-3 border '+(tipo==='erro'?'bg-rose-50 border-rose-200 text-rose-700':tipo==='ok'?'bg-emerald-50 border-emerald-200 text-emerald-800':'bg-amber-50 border-amber-200 text-amber-800')}
 async function abrirFacial(){
-  $('facialModal').classList.remove('hidden');$('facialModal').classList.add('flex');avisoFacial('');
+  $('facialModal').classList.remove('hidden');$('facialModal').classList.add('flex');avisoFacial('');$('facialOutro').classList.add('hidden');
   const disp=await facialDisponivelNoAparelho();
-  $('facialAtivar').disabled=!disp||!servidorFacial();
-  if(!disp)avisoFacial('Este aparelho ou navegador não oferece reconhecimento facial/biométrico (Windows Hello, Face ID ou desbloqueio do Android). No Windows, configure o Windows Hello em Configurações → Contas → Opções de entrada.');
+  $('facialAtivar').disabled=!disp||!servidorFacial();$('facialCamera').disabled=!servidorFacial();
+  if(!disp){avisoFacial('Este aparelho ou navegador não oferece reconhecimento facial/biométrico (Windows Hello, Face ID ou desbloqueio do Android). No Windows, configure o Windows Hello em Configurações → Contas → Opções de entrada. Enquanto isso, dá para usar o celular ou o Gerenciador de senhas do Google pelo botão abaixo.');if(servidorFacial())$('facialOutro').classList.remove('hidden')}
   else if(!servidorFacial())avisoFacial('O servidor de integração ainda não está configurado. Peça ao administrador para configurá-lo (o mesmo usado no Autentique).');
   listarFacial();
 }
@@ -4261,34 +4289,42 @@ function fecharFacial(){$('facialModal').classList.add('hidden');$('facialModal'
 async function listarFacial(){
   const l=$('facialLista');l.innerHTML='<div class="p-3 text-slate-500">Carregando...</div>';
   try{
-    const q=await fdb.collection('passkeys').where('uid','==',fauth.currentUser.uid).get();
-    const itens=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)));
-    const meu=(()=>{try{return localStorage.getItem('partnerFacialId')}catch(e){return ''}})();
-    l.innerHTML=itens.length?itens.map(x=>`<div class="p-3 flex items-center justify-between gap-3"><div><div class="font-semibold text-slate-800">${esc(x.dispositivo||'Aparelho')}${x.id===meu?' <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 ml-1">este aparelho</span>':''}</div><div class="text-xs text-slate-500">Cadastrado em ${x.criadoEm?new Date(x.criadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—'}${x.usadoEm?' · último acesso '+new Date(x.usadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}</div></div><button type="button" class="facial-remover text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5" data-id="${esc(x.id)}">Remover</button></div>`).join('')
+    const uid=fauth.currentUser.uid;
+    const [q,qr]=await Promise.all([fdb.collection('passkeys').where('uid','==',uid).get(),fdb.collection('rostos').where('uid','==',uid).get().catch(()=>({docs:[]}))]);
+    const itens=[...q.docs.map(d=>({id:d.id,col:'passkeys',...d.data()})),...qr.docs.map(d=>({id:d.id,col:'rostos',...d.data(),dispositivo:(d.data().dispositivo||'Computador')+' · câmera'}))].sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)));
+    const meus=(()=>{try{return [localStorage.getItem('partnerFacialId'),rostoLocal()?.id]}catch(e){return []}})();
+    l.innerHTML=itens.length?itens.map(x=>`<div class="p-3 flex items-center justify-between gap-3"><div><div class="font-semibold text-slate-800">${esc(x.dispositivo||'Aparelho')}${meus.includes(x.id)?' <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 ml-1">este aparelho</span>':''}</div><div class="text-xs text-slate-500">Cadastrado em ${x.criadoEm?new Date(x.criadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—'}${x.usadoEm?' · último acesso '+new Date(x.usadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}</div></div><button type="button" class="facial-remover text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5" data-id="${esc(x.id)}" data-col="${x.col}">Remover</button></div>`).join('')
       :'<div class="p-3 text-slate-500">Nenhum aparelho cadastrado ainda.</div>';
   }catch(e){l.innerHTML=`<div class="p-3 text-rose-700">Não foi possível listar: ${esc(traduzErro(e))}</div>`}
 }
-async function ativarFacial(){
-  const b=$('facialAtivar');b.disabled=true;avisoFacial('Siga as instruções do aparelho para confirmar o seu rosto ou digital...');
+// outroMetodo=false: só o próprio aparelho (Windows Hello, Face ID, Android).
+// outroMetodo=true: o navegador oferece também o celular (QR Code) e o Gerenciador de senhas do Google.
+async function ativarFacial(outroMetodo=false){
+  const b=$('facialAtivar'),b2=$('facialOutro');b.disabled=true;b2.disabled=true;avisoFacial('Siga as instruções do aparelho para confirmar o seu rosto ou digital...');
   try{
     const idToken=await fauth.currentUser.getIdToken(true);
     const o=await chamarFacial('/passkey/registro/opcoes',{nome:atual?.nome||''},idToken);
     let existentes=[];try{existentes=(await fdb.collection('passkeys').where('uid','==',fauth.currentUser.uid).get()).docs.map(d=>({type:'public-key',id:deB64u(d.id)}))}catch(e){}
     const cred=await navigator.credentials.create({publicKey:{challenge:deB64u(o.challenge),rp:{id:o.rpId,name:'Partner Contratos'},user:{id:deB64u(o.user.id),name:o.user.name,displayName:o.user.displayName},
-      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{...(outroMetodo?{}:{authenticatorAttachment:'platform'}),residentKey:'required',requireResidentKey:true,userVerification:'required'},...(outroMetodo?{hints:['hybrid','client-device']}:{}),
       excludeCredentials:existentes,timeout:60000,attestation:'none'}});
     const r=cred.response;
     if(typeof r.getPublicKey!=='function'||!r.getPublicKey())throw new Error('Este navegador é antigo demais para o reconhecimento facial. Atualize o navegador.');
-    await chamarFacial('/passkey/registro/concluir',{desafio:o.desafio,id:cred.id,clientDataJSON:b64u(r.clientDataJSON),publicKey:b64u(r.getPublicKey()),alg:r.getPublicKeyAlgorithm(),dispositivo:nomeAparelho()},idToken);
+    await chamarFacial('/passkey/registro/concluir',{desafio:o.desafio,id:cred.id,clientDataJSON:b64u(r.clientDataJSON),publicKey:b64u(r.getPublicKey()),alg:r.getPublicKeyAlgorithm(),dispositivo:cred.authenticatorAttachment==='cross-platform'?'Celular (via QR Code) · usado em '+nomeAparelho():nomeAparelho()+(outroMetodo?' · Gerenciador de senhas':'')},idToken);
     try{localStorage.setItem('partnerFacialId',cred.id)}catch(e){}
     avisoFacial('Pronto! Na próxima vez, toque em "Entrar com reconhecimento facial ou digital" na tela de acesso.','ok');
+    b2.classList.add('hidden');
     listarFacial();
-  }catch(e){avisoFacial(erroFacial(e),'erro')}
-  finally{b.disabled=false}
+  }catch(e){
+    // No Windows, a recusa do Windows Hello chega como NotAllowedError/NotSupportedError: explica e oferece a alternativa.
+    if(!outroMetodo&&ehWindows()&&e?.name!=='InvalidStateError'&&!/servidor/i.test(e?.message||'')){avisoFacial(AJUDA_WINDOWS_HELLO,'erro');b2.classList.remove('hidden')}
+    else avisoFacial(erroFacial(e),'erro');
+  }
+  finally{b.disabled=false;b2.disabled=false}
 }
-async function removerFacial(id){
+async function removerFacial(id,col='passkeys'){
   if(!confirm('Remover este aparelho do reconhecimento facial ou digital?\n\nNele, o acesso volta a ser só por e-mail e senha.'))return;
-  try{await fdb.collection('passkeys').doc(id).delete();try{if(localStorage.getItem('partnerFacialId')===id)localStorage.removeItem('partnerFacialId')}catch(e){}toast('Aparelho removido.');listarFacial()}
+  try{await fdb.collection(col==='rostos'?'rostos':'passkeys').doc(id).delete();try{if(localStorage.getItem('partnerFacialId')===id)localStorage.removeItem('partnerFacialId');if(rostoLocal()?.id===id)esquecerRostoLocal()}catch(e){}toast('Aparelho removido.');listarFacial()}
   catch(e){toast('Não foi possível remover: '+traduzErro(e))}
 }
 // O administrador publica o endereço do servidor, para a tela de acesso (antes do login) encontrar o servidor.
@@ -4302,8 +4338,118 @@ $('btnFacialLogin').addEventListener('click',loginFacial);
 $('btnFacial').addEventListener('click',abrirFacial);
 $('facialFechar').addEventListener('click',fecharFacial);
 $('facialModal').addEventListener('click',e=>{if(e.target.id==='facialModal')fecharFacial()});
-$('facialAtivar').addEventListener('click',ativarFacial);
-$('facialLista').addEventListener('click',e=>{const b=e.target.closest('.facial-remover');if(b)removerFacial(b.dataset.id)});
+$('facialAtivar').addEventListener('click',()=>ativarFacial(false));
+$('facialOutro').addEventListener('click',()=>ativarFacial(true));
+$('facialLista').addEventListener('click',e=>{const b=e.target.closest('.facial-remover');if(b)removerFacial(b.dataset.id,b.dataset.col)});
+/* --- reconhecimento pela câmera comum (face-api.js), só em computador autorizado --- */
+// O computador guarda um identificador e uma chave secreta recebidos do servidor no cadastro (feito
+// com o usuário já logado). No acesso, o navegador mede o rosto depois de um teste de movimento e o
+// servidor confere a chave, compara a medida e limita as tentativas. Detalhes em servidor-autentique/worker.js.
+const ROSTO_LIB='https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
+const ROSTO_MODELOS='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model';
+function rostoLocal(){try{const id=localStorage.getItem('partnerRostoId'),segredo=localStorage.getItem('partnerRostoSegredo');return id&&segredo?{id,segredo}:null}catch(e){return null}}
+function esquecerRostoLocal(){try{localStorage.removeItem('partnerRostoId');localStorage.removeItem('partnerRostoSegredo')}catch(e){}}
+let rostoPronto=null;
+function carregarFaceApi(){
+  if(rostoPronto)return rostoPronto;
+  rostoPronto=(async()=>{
+    if(typeof faceapi==='undefined')await new Promise((ok,falhou)=>{const sc=document.createElement('script');sc.src=ROSTO_LIB;sc.onload=ok;sc.onerror=()=>falhou(new Error('Não foi possível baixar a biblioteca de reconhecimento facial. Verifique a internet.'));document.head.appendChild(sc)});
+    await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(ROSTO_MODELOS),faceapi.nets.faceLandmark68TinyNet.loadFromUri(ROSTO_MODELOS),faceapi.nets.faceRecognitionNet.loadFromUri(ROSTO_MODELOS)]);
+  })();
+  rostoPronto.catch(()=>{rostoPronto=null});
+  return rostoPronto;
+}
+// Abre a câmera, pede para olhar de frente, virar o rosto para os dois lados e voltar ao centro.
+// Uma foto girada não passa: a posição do nariz em relação ao contorno do rosto não muda numa foto.
+// Devolve a medida média do rosto (128 números) tirada com o rosto de frente.
+function capturarRosto(titulo){
+  return new Promise((resolver,rejeitar)=>{
+    const m=$('rostoModal'),v=$('rostoVideo'),st=$('rostoStatus'),guia=$('rostoGuia');
+    let stream=null,ativo=true,timer=null;
+    const passo=n=>['rostoP1','rostoP2','rostoP3'].forEach((id,i)=>{$(id).className='h-1.5 w-14 rounded-full '+(i<n?'bg-emerald-500':i===n?'bg-blue-500':'bg-slate-200')});
+    const status=(t,tipo)=>{st.textContent=t;st.className='text-sm font-semibold text-center rounded-xl p-3 '+(tipo==='erro'?'bg-rose-50 text-rose-700':tipo==='ok'?'bg-emerald-50 text-emerald-800':'bg-slate-100 text-slate-700')};
+    const fechar=()=>{ativo=false;clearTimeout(timer);if(stream)stream.getTracks().forEach(t=>t.stop());v.srcObject=null;m.classList.add('hidden');m.classList.remove('flex');$('rostoCancelar').onclick=null};
+    const desistir=e=>{fechar();rejeitar(e)};
+    $('rostoTitulo').textContent=titulo;guia.style.borderColor='';passo(0);status('Carregando o reconhecimento facial...');
+    m.classList.remove('hidden');m.classList.add('flex');
+    $('rostoCancelar').onclick=()=>desistir(Object.assign(new Error('Cancelado.'),{name:'AbortError'}));
+    (async()=>{
+      try{
+        await carregarFaceApi();if(!ativo)return;
+        if(!navigator.mediaDevices?.getUserMedia)throw new Error('Este navegador não permite usar a câmera.');
+        status('Permita o uso da câmera...');
+        try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false})}
+        catch(e){throw new Error(e?.name==='NotAllowedError'?'O uso da câmera foi bloqueado. Libere a câmera para este site no cadeado ao lado do endereço.':e?.name==='NotFoundError'?'Nenhuma câmera encontrada neste computador.':'Não foi possível abrir a câmera: '+(e?.message||e))}
+        if(!ativo){stream.getTracks().forEach(t=>t.stop());return}
+        v.srcObject=stream;await v.play();
+        const opc=new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.6});
+        const amostras=[],inicio=Date.now();let etapa=0,esq=false,dir=false,seguidos=0;
+        const media=l=>l[0].map((_,i)=>l.reduce((s,d)=>s+d[i],0)/l.length);
+        const dist=(a,b)=>Math.sqrt(a.reduce((s,x,i)=>s+(x-b[i])**2,0));
+        const ciclo=async()=>{
+          if(!ativo)return;
+          if(Date.now()-inicio>45000)return desistir(new Error('Tempo esgotado. Tente de novo com boa iluminação, olhando para a câmera.'));
+          let det=null;try{det=await faceapi.detectSingleFace(v,opc).withFaceLandmarks(true).withFaceDescriptor()}catch(e){}
+          if(!ativo)return;
+          if(!det){guia.style.borderColor='';seguidos=0;status(etapa===1?'Rosto fora da câmera. Vire devagar, sem sair do círculo.':'Posicione o rosto dentro do círculo.');timer=setTimeout(ciclo,120);return}
+          const p=det.landmarks.positions,lx=p[0].x,rx=p[16].x,giro=(p[30].x-lx)/((rx-lx)||1);
+          const largura=det.detection.box.width/v.videoWidth,deFrente=giro>0.42&&giro<0.58;
+          if(etapa!==1&&largura<0.22){status('Chegue um pouco mais perto da câmera.');timer=setTimeout(ciclo,120);return}
+          if(etapa===0||etapa===2){
+            if(deFrente){seguidos++;guia.style.borderColor='#10b981';amostras.push(Array.from(det.descriptor));status(etapa===0?'Ótimo, fique parado olhando para a câmera...':'Perfeito, só um instante...','ok')}
+            else{seguidos=0;guia.style.borderColor='';status('Olhe de frente para a câmera.')}
+            if(seguidos>=3){seguidos=0;etapa++;passo(etapa);if(etapa===1){guia.style.borderColor='#3b82f6';status('Agora vire devagar o rosto para um lado e depois para o outro.')}}
+          }else if(etapa===1){
+            if(giro>0.66)esq=true;if(giro<0.34)dir=true;
+            status(esq&&dir?'Isso! Volte a olhar de frente.':esq||dir?'Agora vire para o outro lado.':'Vire devagar o rosto para um lado e depois para o outro.');
+            if(esq&&dir){etapa=2;passo(2)}
+          }
+          if(etapa===3){
+            const med=media(amostras);
+            if(amostras.some(d=>dist(d,med)>0.4))return desistir(new Error('As imagens do rosto ficaram diferentes entre si. Tente de novo, sem trocar de pessoa nem se afastar.'));
+            fechar();return resolver(med);
+          }
+          timer=setTimeout(ciclo,120);
+        };
+        status('Olhe de frente para a câmera.');ciclo();
+      }catch(e){desistir(e)}
+    })();
+  });
+}
+async function cadastrarRostoCamera(){
+  const b=$('facialCamera');b.disabled=true;avisoFacial('');
+  try{
+    const descritor=await capturarRosto('Cadastrar meu rosto');
+    avisoFacial('Salvando o cadastro...');
+    const idToken=await fauth.currentUser.getIdToken(true);
+    const antigo=rostoLocal();
+    const r=await chamarFacial('/rosto/cadastrar',{descritor,dispositivo:nomeAparelho()},idToken);
+    if(antigo)fdb.collection('rostos').doc(antigo.id).delete().catch(()=>{});
+    localStorage.setItem('partnerRostoId',r.id);localStorage.setItem('partnerRostoSegredo',r.segredo);
+    avisoFacial('Pronto! Na tela de acesso deste computador, toque em "Entrar com o rosto pela câmera".','ok');
+    listarFacial();
+  }catch(e){if(e?.name!=='AbortError')avisoFacial(e?.message||String(e),'erro');else avisoFacial('')}
+  finally{b.disabled=false}
+}
+async function loginRosto(){
+  const b=$('btnRostoLogin'),erro=t=>{$('loginError').textContent=t;$('loginError').style.display='block'};
+  const local=rostoLocal();if(!local)return;
+  $('loginError').style.display='none';b.disabled=true;
+  try{
+    const descritor=await capturarRosto('Entrar com o rosto');
+    const {token}=await chamarFacial('/rosto/entrar',{id:local.id,segredo:local.segredo,descritor});
+    const c=await fauth.signInWithCustomToken(token);
+    await iniciarSessao(c.user);
+  }catch(e){
+    if(e?.name==='AbortError')return;
+    const msg=e?.code?traduzErro(e):(e?.message||String(e));
+    if(/não está (mais )?autorizado/.test(msg)){esquecerRostoLocal();b.classList.add('hidden')}
+    erro(msg);
+  }
+  finally{b.disabled=false}
+}
+$('btnRostoLogin').addEventListener('click',loginRosto);
+$('facialCamera').addEventListener('click',cadastrarRostoCamera);
 prepararLoginFacial();
 /* =================== FIM RECONHECIMENTO FACIAL =================== */
 

@@ -68,6 +68,11 @@ service cloud.firestore {
       allow read, delete: if temPerfil() && (resource.data.uid == request.auth.uid || admin());
     }
 
+    // Rostos cadastrados pela câmera comum (só o servidor de integração grava).
+    match /rostos/{id} {
+      allow read, delete: if temPerfil() && (resource.data.uid == request.auth.uid || admin());
+    }
+
     // Dados públicos lidos na tela de acesso, antes do login (endereço do servidor de integração).
     match /publico/{id} {
       allow read: if true;
