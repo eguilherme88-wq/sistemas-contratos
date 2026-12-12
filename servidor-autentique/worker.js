@@ -64,7 +64,7 @@ export default {
         return json({ ok: true, servico: 'Partner Contratos ↔ Autentique', configurado: !!(env.AUTENTIQUE_TOKEN && env.INTEGRACAO_CHAVE), sandbox: sandbox(env), reconhecimentoFacial: !!env.FIREBASE_SERVICE_ACCOUNT });
       }
       // Login por reconhecimento facial: não usa a chave de integração (a segurança vem da assinatura do aparelho)
-      if (rota.startsWith('/passkey/')) {
+      if (rota.startsWith('/passkey/') || rota.startsWith('/rosto/')) {
         if (request.method !== 'POST') return json({ erro: 'Use POST.' }, 405);
         return json(await rotaPasskey(rota, request, env, origens(env)));
       }
@@ -287,18 +287,18 @@ async function tokenAcesso(sa) {
   cacheAcesso = { ate: Date.now() + (d.expires_in - 120) * 1000, token: d.access_token };
   return d.access_token;
 }
-const urlDoc = (sa, id) => `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents/passkeys/${encodeURIComponent(id)}`;
+const urlDoc = (sa, id, colecao = 'passkeys') => `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents/${colecao}/${encodeURIComponent(id)}`;
 const paraCampos = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v) }]));
 const deCampos = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, 'integerValue' in v ? Number(v.integerValue) : (v.stringValue ?? v.timestampValue ?? null)]));
-async function lerPasskey(sa, id) {
-  const r = await fetch(urlDoc(sa, id), { headers: { Authorization: 'Bearer ' + await tokenAcesso(sa) } });
+async function lerPasskey(sa, id, colecao) {
+  const r = await fetch(urlDoc(sa, id, colecao), { headers: { Authorization: 'Bearer ' + await tokenAcesso(sa) } });
   if (r.status === 404) return null;
   if (!r.ok) throw falha('Não foi possível consultar o cadastro facial (Firestore ' + r.status + ').', 502);
   return deCampos((await r.json()).fields);
 }
-async function gravarPasskey(sa, id, dados, mascara) {
+async function gravarPasskey(sa, id, dados, mascara, colecao) {
   const q = mascara ? '?' + mascara.map(m => 'updateMask.fieldPaths=' + m).join('&') : '';
-  const r = await fetch(urlDoc(sa, id) + q, { method: 'PATCH', headers: { Authorization: 'Bearer ' + await tokenAcesso(sa), 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: paraCampos(dados) }) });
+  const r = await fetch(urlDoc(sa, id, colecao) + q, { method: 'PATCH', headers: { Authorization: 'Bearer ' + await tokenAcesso(sa), 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: paraCampos(dados) }) });
   if (!r.ok) throw falha('Não foi possível salvar o cadastro facial (Firestore ' + r.status + ').', 502);
 }
 
@@ -386,5 +386,71 @@ async function rotaPasskey(rota, request, env, origensPermitidas) {
     return { token };
   }
 
+  if (rota === '/rosto/cadastrar' || rota === '/rosto/entrar') return rotaRosto(rota, request, sa, corpo, origensPermitidas);
+
   throw falha('Rota não encontrada.', 404);
+}
+
+/* =====================================================================
+ * Reconhecimento facial pela câmera comum (webcam), só em computadores autorizados.
+ *
+ * O navegador calcula a "medida" do rosto (128 números, biblioteca face-api.js) depois de um teste
+ * de movimento da cabeça. Uma foto do rosto sozinha não basta: o computador também precisa ter a
+ * chave secreta que recebeu ao ser autorizado (com o usuário já logado por e-mail e senha).
+ * Este servidor confere a chave, compara a medida e limita as tentativas.
+ *
+ *   POST /rosto/cadastrar  { idToken, descritor: [128], dispositivo } → { id, segredo }
+ *   POST /rosto/entrar     { id, segredo, descritor: [128] }          → { token }
+ *
+ * Coleção do Firestore: rostos/{id} = { uid, email, dispositivo, descritor, segredoHash, criadoEm,
+ * usadoEm, falhas, bloqueadoAte }
+ * ===================================================================== */
+const COLECAO_ROSTO = 'rostos';
+const LIMIAR_ROSTO = 0.45;          // distância máxima entre as medidas (quanto menor, mais rigoroso)
+const MAX_FALHAS_ROSTO = 5;
+const BLOQUEIO_ROSTO_MS = 15 * 60 * 1000;
+
+function lerDescritor(v) {
+  if (!Array.isArray(v) || v.length !== 128 || !v.every(x => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 2))
+    throw falha('Medida do rosto inválida. Tente de novo.');
+  return v;
+}
+const distancia = (a, b) => Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) ** 2, 0));
+const hashSegredo = async s => b64url(await sha256('partner-rosto:' + s));
+
+async function rotaRosto(rota, request, sa, corpo, origensPermitidas) {
+  conferirOrigem(request, origensPermitidas);
+
+  if (rota === '/rosto/cadastrar') {
+    const u = await verificarIdToken(request, sa, corpo);
+    const descritor = lerDescritor(corpo.descritor);
+    const id = b64url(crypto.getRandomValues(new Uint8Array(18)));
+    const segredo = b64url(crypto.getRandomValues(new Uint8Array(32)));
+    await gravarPasskey(sa, id, {
+      uid: u.uid, email: u.email, dispositivo: String(corpo.dispositivo || 'Computador').slice(0, 80),
+      descritor: JSON.stringify(descritor.map(x => +x.toFixed(6))), segredoHash: await hashSegredo(segredo),
+      criadoEm: new Date().toISOString(), usadoEm: '', falhas: 0, bloqueadoAte: 0
+    }, null, COLECAO_ROSTO);
+    return { id, segredo };
+  }
+
+  // /rosto/entrar
+  const id = String(corpo.id || '');
+  if (!/^[\w-]{10,40}$/.test(id)) throw falha('Este computador não está autorizado para o reconhecimento pela câmera.', 404);
+  const r = await lerPasskey(sa, id, COLECAO_ROSTO);
+  if (!r) throw falha('Este computador não está mais autorizado (o cadastro foi removido). Entre com e-mail e senha e cadastre o rosto de novo.', 404);
+  if (r.bloqueadoAte && Date.now() < r.bloqueadoAte)
+    throw falha(`Muitas tentativas sem reconhecer o rosto. Tente de novo em ${Math.ceil((r.bloqueadoAte - Date.now()) / 60000)} min ou entre com e-mail e senha.`, 429);
+  if (!iguais(enc.encode(await hashSegredo(String(corpo.segredo || ''))), enc.encode(r.segredoHash || '')))
+    throw falha('Este computador não está autorizado. Entre com e-mail e senha e cadastre o rosto de novo.', 403);
+  const d = distancia(lerDescritor(corpo.descritor), JSON.parse(r.descritor));
+  if (d > LIMIAR_ROSTO) {
+    const falhas = (r.falhas || 0) + 1, bloqueia = falhas >= MAX_FALHAS_ROSTO;
+    await gravarPasskey(sa, id, { falhas: bloqueia ? 0 : falhas, bloqueadoAte: bloqueia ? Date.now() + BLOQUEIO_ROSTO_MS : 0 }, ['falhas', 'bloqueadoAte'], COLECAO_ROSTO);
+    throw falha(bloqueia ? 'Rosto não reconhecido. Acesso pela câmera bloqueado por 15 minutos neste computador.' : `Rosto não reconhecido (tentativa ${falhas} de ${MAX_FALHAS_ROSTO}). Melhore a iluminação e olhe de frente para a câmera.`, 401);
+  }
+  await gravarPasskey(sa, id, { usadoEm: new Date().toISOString(), falhas: 0, bloqueadoAte: 0 }, ['usadoEm', 'falhas', 'bloqueadoAte'], COLECAO_ROSTO);
+  const agora = Math.floor(Date.now() / 1000);
+  const token = await jwtAssinado(sa, { iss: sa.client_email, sub: sa.client_email, aud: AUD_CUSTOM_TOKEN, iat: agora, exp: agora + 3600, uid: r.uid, claims: { metodo: 'rosto' } });
+  return { token };
 }
