@@ -1074,6 +1074,30 @@
           <div id="aditClausulas" class="space-y-3"></div>
         </div>
 
+        <div id="adtPainelRevisao" class="border-t border-slate-200 pt-7 space-y-5">
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Análise do Aditivo pelo Cliente</h3>
+              <p class="text-xs text-slate-500 mt-1">Envie um link por e-mail ou WhatsApp. O cliente lê o aditivo no portal, registra observações em cada cláusula e aprova digitalmente ou devolve com dúvidas. Depois de ajustar, envie uma nova versão pelo mesmo link.</p>
+            </div>
+            <span id="adtRevStatus" class="shrink-0 text-xs font-bold rounded-full px-3 py-1 border bg-slate-100 text-slate-600 border-slate-200">Não enviado</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2" for="adtRevNome">Nome de quem vai analisar</label><input id="adtRevNome" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm"></div>
+            <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2" for="adtRevEmail">E-mail</label><input id="adtRevEmail" type="email" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm"></div>
+            <div><label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2" for="adtRevFone">WhatsApp</label><input id="adtRevFone" inputmode="tel" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm" placeholder="(48) 99999-9999"></div>
+          </div>
+          <div id="adtRevInfo" class="text-xs text-slate-600"></div>
+          <div id="adtRevDuvidas" class="hidden space-y-3"></div>
+          <div class="flex flex-wrap justify-end gap-3">
+            <button type="button" id="adtRevAtualizar" class="hidden bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm">↻ Atualizar status</button>
+            <button type="button" id="adtRevCopiar" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm">🔗 Copiar link</button>
+            <button type="button" id="adtRevGmail" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm">Gmail</button>
+            <button type="button" id="adtRevEmailBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm">✉ Enviar por e-mail</button>
+            <button type="button" id="adtRevWhatsapp" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm">WhatsApp</button>
+          </div>
+        </div>
+
         <div class="border-t border-slate-200 pt-7 space-y-5">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3"><div><h3 class="text-lg font-bold text-slate-900">Assinatura Eletrônica — Autentique</h3><p class="text-xs text-slate-500 mt-1">O aditivo é salvo, convertido em PDF próprio e enviado ao Autentique, com convite por e-mail a cada signatário.</p></div><button type="button" id="addSignatarioAditivo" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold px-4 py-2.5 rounded-xl text-xs">＋ Adicionar signatário</button></div>
           <div id="signatariosAditivo" class="space-y-3"></div>
@@ -2649,7 +2673,7 @@ function renderAditivos(){
       <td class="py-4 px-6 font-mono font-bold text-slate-700">${esc(a.numero)}</td>
       <td class="py-4 px-6 text-slate-600">${esc(dataBR(a.data)||'—')}</td>
       <td class="py-4 px-6 text-slate-600">${esc(resumoAlteracoesAditivo(a))}</td>
-      <td class="py-4 px-6">${badgeStatus(a.status)}</td>
+      <td class="py-4 px-6">${badgeStatus(a.status)}${a.revisao?.token?`<div class="mt-1"><span class="inline-block text-[10px] font-bold rounded-full px-2 py-0.5 border ${{aguardando:'bg-sky-50 text-sky-700 border-sky-200',duvidas:'bg-rose-50 text-rose-700 border-rose-200',aprovada:'bg-emerald-50 text-emerald-700 border-emerald-200'}[a.revisao.status]||''}">${{aguardando:'Em análise pelo cliente',duvidas:'Cliente enviou dúvidas',aprovada:'Aprovado pelo cliente'}[a.revisao.status]||''}</span></div>`:''}</td>
       <td class="py-4 px-6 text-right space-x-2">
         <button class="text-blue-600 hover:text-blue-800 font-bold text-xs bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all visualizar-aditivo" data-id="${esc(a.id)}">Ver</button>
         <button class="text-slate-600 hover:text-slate-900 font-bold text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-all editar-aditivo" data-id="${esc(a.id)}">Editar</button>
@@ -2675,6 +2699,7 @@ function novoAditivo(){
   atualizarPainelAssinaturaAditivo();
   $('aditOrigemResumo').innerHTML=resumoOrigemAditivo(c);
   $('aditivoFormTitulo').textContent='Novo Aditivo — '+c.numero;
+  renderPainelRevisaoAditivo(c,null,true);
   abrir('aditivoForm');
 }
 function editarAditivo(id){
@@ -2690,6 +2715,7 @@ function editarAditivo(id){
   atualizarPainelAssinaturaAditivo(a);
   $('aditOrigemResumo').innerHTML=resumoOrigemAditivo(c);
   $('aditivoFormTitulo').textContent='Editar Aditivo '+a.numero;
+  renderPainelRevisaoAditivo(c,a,true);escutarRevisaoAditivo(c,a);
   abrir('aditivoForm');
   if(a.autentiqueId&&a.assinaturaStatus!=='Assinado por todos')consultarAditivoAutentique(true);
 }
@@ -4442,7 +4468,7 @@ function escutarRevisao(c){
   const t=c?.revisao?.token;if(!t||ouvintesRevisao[t])return;
   try{ouvintesRevisao[t]=fdb.collection('revisoesMinuta').doc(t).onSnapshot(s=>{if(s.exists)aplicarRevisao(c.id,s.data())},e=>console.warn('Análise da minuta:',e))}catch(e){console.warn(e)}
 }
-function escutarRevisoes(){contratos.filter(c=>c.revisao?.token&&c.status==='Minuta').forEach(escutarRevisao)}
+function escutarRevisoes(){contratos.filter(c=>c.revisao?.token&&c.status==='Minuta').forEach(escutarRevisao);contratos.forEach(c=>(c.aditivos||[]).filter(a=>a.revisao?.token&&a.revisao.status==='aguardando').forEach(a=>escutarRevisaoAditivo(c,a)))}
 function pararRevisoes(){Object.keys(ouvintesRevisao).forEach(t=>{try{ouvintesRevisao[t]()}catch(e){}delete ouvintesRevisao[t]})}
 async function atualizarRevisaoAgora(){
   const c=contratoEmEdicao();if(!c?.revisao?.token)return;
@@ -4458,6 +4484,138 @@ document.addEventListener('click',e=>{
   b=e.target.closest('#revWhatsapp');if(b){enviarRevisaoPor('whatsapp');return}
   b=e.target.closest('#revCopiar');if(b){enviarRevisaoPor('copiar');return}
   b=e.target.closest('#revAtualizar');if(b){atualizarRevisaoAgora();return}
+});
+
+/* ---------- Análise do ADITIVO pelo cliente (mesmo portal minuta.html e coleção revisoesMinuta) ---------- */
+function aditivoEmEdicao(){const c=contratos.find(x=>x.id===contratoAditivoAtual);const a=c&&(c.aditivos||[]).find(x=>x.id===$('aditId').value);return {c,a}}
+function alteracoesAditivoTexto(c,a){
+  const l=[];
+  if(a.novoObjeto)l.push(`O objeto contratual passa a contar também com: ${String(a.novoObjeto).replace(/[.\s]+$/,'')}.`);
+  if(a.novoValor)l.push(`O valor do contrato passa de ${c.valor?moeda(c.valor):'não informado'} para ${a.novoValor}.`);
+  if(a.novaVigenciaFim)l.push(`O término da vigência, antes previsto para ${dataBR(c.fim)||'data não informada'}, passa a ser ${dataBR(a.novaVigenciaFim)}.`);
+  if(!l.length)l.push('As alterações estão descritas nas cláusulas seguintes.');
+  return l;
+}
+function documentoRevisaoAditivo(c,a){
+  const n=(a.clausulas||[]).length,parte=(x,d)=>(x||'')+(String(d||'').trim()?' — CNPJ/CPF nº '+d:''),logo=obterLogoRelatorio();
+  const clausulas=[];
+  if(a.justificativa)clausulas.push({titulo:'DOS CONSIDERANDOS',semNumero:true,subs:[{num:'',texto:a.justificativa,itens:[]}]});
+  clausulas.push({titulo:'CLÁUSULA PRIMEIRA – DAS ALTERAÇÕES',semNumero:false,subs:alteracoesAditivoTexto(c,a).map((t,i)=>({num:'1.'+(i+1),texto:t,itens:[]}))});
+  (a.clausulas||[]).forEach((t,i)=>clausulas.push({titulo:`CLÁUSULA ${ordinalClausula(i+2)} – DISPOSIÇÃO ADICIONAL`,semNumero:false,subs:[{num:(i+2)+'.1',texto:t,itens:[]}]}));
+  clausulas.push({titulo:`CLÁUSULA ${ordinalClausula(n+2)} – DA RATIFICAÇÃO`,semNumero:false,subs:[{num:(n+2)+'.1',texto:'Permanecem inalteradas e em pleno vigor as demais cláusulas do contrato original, ratificando-se este aditivo em todos os seus termos.',itens:[]}]});
+  return {
+    tipo:'aditivo',contratoId:c.id,aditivoId:a.id,numero:a.numero||'',rotuloNumero:`Aditivo nº ${a.numero||''} ao contrato nº ${c.numero||''}`,nome:c.nome||'',titulo:'Termo Aditivo ao Contrato',contratante:c.contratante||'',contratada:c.contratada||'',
+    resumo:[['Contrato original',`Nº ${c.numero||'—'}${c.nome?' — '+c.nome:''}`],['Contratante',parte(c.contratante,c.docContratante)],['Contratada',parte(c.contratada,c.docContratada)],['Data do aditivo',dataBR(a.data)||'']].filter(([,v])=>v).map(([rotulo,valor])=>({rotulo,valor})),
+    abertura:`Pelo presente instrumento particular, ${c.contratante}, doravante denominada CONTRATANTE, e ${c.contratada}, doravante denominada CONTRATADA, já qualificadas no contrato nº ${c.numero}, resolvem firmar o presente TERMO ADITIVO, que se regerá pelas cláusulas seguintes:`,
+    clausulas,logo:/^data:image\/(png|jpeg|webp);base64,/.test(logo)&&logo.length<600000?logo:''
+  };
+}
+function adtDestinoRevisao(){return {nome:$('adtRevNome').value.trim(),email:$('adtRevEmail').value.trim(),fone:$('adtRevFone').value.trim()}}
+function adtPreencherDestino(c,a){
+  const d=a?.revisao?.destinatario||c?.revisao?.destinatario||{},sig=(a?.signatarios||c?.signatarios||[]).find(x=>x.papel==='Contratante')||{},cadC=cadastroDaParte('contratante',c?.contratante)||{};
+  $('adtRevNome').value=d.nome||cadC.representante||sig.nome||c?.contratante||'';
+  $('adtRevEmail').value=d.email||sig.email||cadC.email||'';
+  $('adtRevFone').value=d.fone||c?.telefoneContratante||cadC.telefone||'';
+}
+function renderPainelRevisaoAditivo(c,a,preencher=false){
+  if(!$('adtPainelRevisao'))return;
+  if(preencher)adtPreencherDestino(c,a);
+  const r=a?.revisao,cores={nao:['Não enviado','bg-slate-100 text-slate-600 border-slate-200'],aguardando:['Aguardando análise do cliente','bg-sky-50 text-sky-700 border-sky-200'],duvidas:['Cliente enviou dúvidas','bg-rose-50 text-rose-700 border-rose-200'],aprovada:['Aditivo aprovado pelo cliente','bg-emerald-50 text-emerald-700 border-emerald-200']};
+  const [t,cl]=cores[r?.token?r.status:'nao']||cores.nao,st=$('adtRevStatus');
+  st.textContent=t+(r?.rodada>1?` · versão ${r.rodada}`:'');st.className='shrink-0 text-xs font-bold rounded-full px-3 py-1 border '+cl;
+  let info;
+  if(r?.token){
+    info=`Versão ${r.rodada||1} enviada em ${dataHora(r.enviadoEm)}${r.destinatario?.nome?' para '+esc(r.destinatario.nome):''}.`;
+    if(r.status==='duvidas')info+=` Dúvidas enviadas em ${dataHora(r.respondidoEm)}${r.respondidoPor?' por <b>'+esc(r.respondidoPor)+'</b>':''}. Ajuste o aditivo e envie a nova versão.`;
+    if(r.status==='aprovada')info+=` <b class="text-emerald-700">Aprovado em ${dataHora(r.respondidoEm)}${r.respondidoPor?' por '+esc(r.respondidoPor):''}.</b> Se alterar o aditivo, envie de novo para nova aprovação.`;
+    if(r.status==='aguardando')info+=' O status muda aqui sozinho quando o cliente responder.';
+    info+=` <a class="text-blue-700 font-semibold underline" href="${esc(linkRevisao(r.token))}" target="_blank" rel="noopener">Abrir o portal</a>`;
+  }else info='Ao enviar, o aditivo é salvo e o link é gerado. O link vale por '+DIAS_REVISAO+' dias e é renovado a cada nova versão.';
+  $('adtRevInfo').innerHTML=info;
+  $('adtRevAtualizar').classList.toggle('hidden',!r?.token);
+  const nova=r?.token&&r.status!=='aguardando';
+  $('adtRevEmailBtn').textContent=nova?'✉ Enviar nova versão por e-mail':r?.token?'✉ Reenviar por e-mail':'✉ Enviar por e-mail';
+  $('adtRevWhatsapp').textContent=nova?'Nova versão por WhatsApp':r?.token?'Reenviar por WhatsApp':'WhatsApp';
+  const box=$('adtRevDuvidas'),com=r?.status==='duvidas'?(r.comentarios||[]):[];
+  const mostrar=r?.status==='duvidas'&&(com.length||r.comentarioGeral);box.classList.toggle('hidden',!mostrar);
+  box.innerHTML=mostrar?`<h4 class="text-sm font-bold text-slate-800">Observações e dúvidas do cliente</h4>`+com.map((x,i)=>`<div class="border border-rose-200 bg-rose-50/50 rounded-xl p-4 space-y-2"><div class="text-xs font-bold text-blue-700 uppercase tracking-wider">${esc(x.titulo)}</div><div class="text-sm text-slate-800 whitespace-pre-line"><b>Cliente:</b> ${esc(x.texto)}</div><textarea class="adt-rev-resposta w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm" rows="2" data-i="${i}" placeholder="Resposta da equipe (aparece para o cliente na nova versão)"></textarea></div>`).join('')
+    +(r.comentarioGeral?`<div class="border border-rose-200 bg-rose-50/50 rounded-xl p-4 space-y-2"><div class="text-xs font-bold text-blue-700 uppercase tracking-wider">Observação geral</div><div class="text-sm text-slate-800 whitespace-pre-line"><b>Cliente:</b> ${esc(r.comentarioGeral)}</div><textarea class="adt-rev-resposta w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm" rows="2" data-i="geral" placeholder="Resposta da equipe"></textarea></div>`:''):'';
+}
+async function publicarRevisaoAditivo(){
+  const respostas={};document.querySelectorAll('#adtRevDuvidas .adt-rev-resposta').forEach(t=>{if(t.value.trim())respostas[t.dataset.i]=t.value.trim()});
+  const a=persistirAditivo();if(!a)throw new Error('Corrija os dados do aditivo antes de enviar.');
+  const c=contratos.find(x=>x.id===contratoAditivoAtual);
+  const destino=adtDestinoRevisao(),r=a.revisao||{};
+  let token=r.token,ref=token?fdb.collection('revisoesMinuta').doc(token):null,ant=null;
+  if(ref){const s=await ref.get();ant=s.exists?s.data():null}
+  if(!ant){token=novoToken();ref=fdb.collection('revisoesMinuta').doc(token)}
+  const expira=new Date(Date.now()+DIAS_REVISAO*86400000);
+  const doc={...documentoRevisaoAditivo(c,a),destinatario:destino.nome,expiraEm:firebase.firestore.Timestamp.fromDate(expira),enviadoEm:firebase.firestore.Timestamp.now(),enviadoPor:atual?.nome||'',status:'aguardando',comentarios:{},comentarioGeral:'',respondidoEm:null,respondidoPor:''};
+  let rodada=1,historico=[];
+  if(ant){
+    historico=Array.isArray(ant.historico)?ant.historico:[];rodada=ant.rodada||1;
+    if(ant.status!=='aguardando'){
+      const cs=ant.clausulas||[];
+      historico=[...historico,{rodada,status:ant.status,enviadoEm:msData(ant.enviadoEm),respondidoEm:msData(ant.respondidoEm),respondidoPor:ant.respondidoPor||'',
+        comentarios:Object.entries(ant.comentarios||{}).filter(([,t])=>String(t).trim()).sort((x,y)=>Number(x[0])-Number(y[0])).map(([i,t],k)=>({titulo:cs[Number(i)]?.titulo||'Cláusula',texto:String(t),resposta:respostas[k]||''})),
+        comentarioGeral:ant.comentarioGeral||'',respostaGeral:respostas.geral||''}];
+      rodada++;
+    }
+  }
+  await ref.set({...doc,rodada,historico});
+  const i=c.aditivos.findIndex(x=>x.id===a.id);
+  c.aditivos[i]={...c.aditivos[i],revisao:{token,rodada,status:'aguardando',enviadoEm:Date.now(),destinatario:destino,expiraEm:expira.toISOString()}};
+  delete c.aditivos[i].aprovadoCliente;c.atualizado=Date.now();save();
+  escutarRevisaoAditivo(c,c.aditivos[i]);renderPainelRevisaoAditivo(c,c.aditivos[i]);renderAditivos();
+  return {c,a:c.aditivos[i],link:linkRevisao(token),expira};
+}
+async function enviarRevisaoAditivoPor(canal){
+  const d=adtDestinoRevisao();
+  if((canal==='email'||canal==='gmail')&&!/^\S+@\S+\.\S+$/.test(d.email))return toast('Informe o e-mail de quem vai analisar o aditivo.');
+  if(canal==='whatsapp'&&String(d.fone).replace(/\D/g,'').length<10)return toast('Informe o WhatsApp (com DDD) de quem vai analisar o aditivo.');
+  const janela=canal==='gmail'||canal==='whatsapp'?window.open('','_blank'):null;
+  if(janela)janela.document.write('<p style="font-family:sans-serif;padding:24px">Preparando o link do aditivo...</p>');
+  const b=$({whatsapp:'adtRevWhatsapp',gmail:'adtRevGmail',copiar:'adtRevCopiar'}[canal]||'adtRevEmailBtn');b.disabled=true;
+  try{
+    const {c,a,link,expira}=await publicarRevisaoAditivo(),nova=(a.revisao?.rodada||1)>1;
+    const msg=`Olá${d.nome?', '+d.nome:''}!\n\n${nova?'Segue a nova versão':'Segue para sua análise a minuta'} do aditivo nº ${a.numero} ao contrato nº ${c.numero}${c.nome?' — '+c.nome:''}.\n\nAcesse pelo link:\n${link}\n\nNo link você pode ler o aditivo, registrar observações ou dúvidas embaixo de cada cláusula e, ao final, clicar em "Minuta aprovada" ou "Enviar dúvidas".\n\nO link fica disponível até ${expira.toLocaleDateString('pt-BR')}.\n\nAtenciosamente,\n${c.contratada||''}`;
+    const assunto=`Aditivo nº ${a.numero} ao contrato nº ${c.numero} para análise`;
+    if(canal==='copiar'){await navigator.clipboard.writeText(link).then(()=>toast('Link do aditivo copiado. O status muda aqui quando o cliente responder.'),()=>prompt('Copie o link:',link));return}
+    let url;
+    if(canal==='email')url=`mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msg)}`;
+    else if(canal==='gmail')url=`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(d.email)}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(msg)}`;
+    else{let n=String(d.fone).replace(/\D/g,'');if(n.length<=11)n='55'+n;url=`https://wa.me/${n}?text=${encodeURIComponent(msg)}`}
+    if(canal==='email')location.href=url;else if(janela)janela.location.href=url;else window.open(url,'_blank','noopener');
+    toast('Mensagem pronta com o link do aditivo. É só enviar.');
+  }catch(e){janela?.close();toast(e.message&&!e.code?e.message:'Não foi possível gerar o link: '+traduzErro(e))}
+  finally{b.disabled=false}
+}
+function aplicarRevisaoAditivo(cid,aid,d){
+  const c=contratos.find(x=>x.id===cid),a=c?.aditivos?.find(x=>x.id===aid);if(!a?.revisao||!d)return;
+  const r=a.revisao,antes=r.status+'|'+r.rodada,cs=d.clausulas||[];
+  const comentarios=Object.entries(d.comentarios||{}).filter(([,t])=>String(t).trim()).sort((x,y)=>Number(x[0])-Number(y[0])).map(([i,t])=>({titulo:cs[Number(i)]?.titulo||'Cláusula',texto:String(t)}));
+  a.revisao={...r,status:d.status,rodada:d.rodada||1,respondidoEm:msData(d.respondidoEm)||null,respondidoPor:d.respondidoPor||'',comentarios,comentarioGeral:d.comentarioGeral||''};
+  if(antes===a.revisao.status+'|'+a.revisao.rodada)return;
+  if(d.status==='aprovada')a.aprovadoCliente={em:a.revisao.respondidoEm,por:a.revisao.respondidoPor,rodada:a.revisao.rodada};
+  if(d.status!=='aguardando'&&r.status==='aguardando'){c.atualizado=Date.now();save();toast(d.status==='aprovada'?`✔ ${d.respondidoPor||'O cliente'} aprovou o aditivo ${a.numero}.`:`${d.respondidoPor||'O cliente'} enviou dúvidas sobre o aditivo ${a.numero}.`)}
+  if(contratoAditivoAtual===cid)renderAditivos();
+  if($('aditId').value===aid&&$('aditivoForm').style.display!=='none')renderPainelRevisaoAditivo(c,a);
+}
+function escutarRevisaoAditivo(c,a){
+  const t=a?.revisao?.token;if(!t||ouvintesRevisao[t])return;
+  try{ouvintesRevisao[t]=fdb.collection('revisoesMinuta').doc(t).onSnapshot(s=>{if(s.exists)aplicarRevisaoAditivo(c.id,a.id,s.data())},e=>console.warn('Análise do aditivo:',e))}catch(e){console.warn(e)}
+}
+async function atualizarRevisaoAditivoAgora(){
+  const {c,a}=aditivoEmEdicao();if(!a?.revisao?.token)return;
+  try{const s=await fdb.collection('revisoesMinuta').doc(a.revisao.token).get();if(s.exists)aplicarRevisaoAditivo(c.id,a.id,s.data());renderPainelRevisaoAditivo(c,a);toast('Status da análise atualizado.')}
+  catch(e){toast('Não foi possível consultar: '+traduzErro(e))}
+}
+document.addEventListener('click',e=>{
+  let b=e.target.closest('#adtRevEmailBtn');if(b){enviarRevisaoAditivoPor('email');return}
+  b=e.target.closest('#adtRevGmail');if(b){enviarRevisaoAditivoPor('gmail');return}
+  b=e.target.closest('#adtRevWhatsapp');if(b){enviarRevisaoAditivoPor('whatsapp');return}
+  b=e.target.closest('#adtRevCopiar');if(b){enviarRevisaoAditivoPor('copiar');return}
+  b=e.target.closest('#adtRevAtualizar');if(b){atualizarRevisaoAditivoAgora();return}
 });
 /* =================== FIM ANÁLISE DA MINUTA =================== */
 
