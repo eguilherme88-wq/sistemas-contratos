@@ -1,0 +1,72 @@
+[
+ {"titulo":"QUALIFICAÇÃO DAS PARTES","texto":"","subclausulas":[
+  {"texto":"CONTRATADA: [CONTRATADA], pessoa jurídica de direito privado, inscrita no CNPJ sob o nº [DOC_CONTRATADA], com sede em [ENDERECO_CONTRATADA], endereço eletrônico [EMAIL_CONTRATADA], telefone [TELEFONE_CONTRATADA], neste ato representada por [REPRESENTANTE_CONTRATADA], [CARGO_REPRESENTANTE_CONTRATADA], inscrito(a) no CPF sob o nº [CPF_REPRESENTANTE_CONTRATADA], doravante denominada simplesmente CONTRATADA.","itens":[]},
+  {"texto":"CONTRATANTE: [CONTRATANTE], pessoa jurídica de direito privado, inscrita no CNPJ sob o nº [DOC_CONTRATANTE], com sede em [ENDERECO_CONTRATANTE], endereço eletrônico [EMAIL_CONTRATANTE], telefone [TELEFONE_CONTRATANTE], neste ato representada por [REPRESENTANTE_CONTRATANTE], [CARGO_REPRESENTANTE_CONTRATANTE], inscrito(a) no CPF sob o nº [CPF_REPRESENTANTE_CONTRATANTE], doravante denominada simplesmente CONTRATANTE.","itens":[]},
+  {"texto":"As partes acima qualificadas, doravante denominadas em conjunto PARTES e individualmente PARTE, têm entre si justo e contratado o presente Contrato de Prestação de Serviços (\"Contrato\"), que se regerá pelas cláusulas seguintes e, no que for omisso, pelos artigos 593 a 609 do Código Civil Brasileiro e pela Lei nº 13.709/2018 (LGPD).","itens":[]}
+ ]},
+ {"titulo":"CLÁUSULA PRIMEIRA – DO OBJETO","texto":"","subclausulas":[
+  {"texto":"O presente Contrato tem por objeto a prestação, pela CONTRATADA à CONTRATANTE, de serviços de [TIPO_DE_SERVICO], compreendendo: [OBJETO].","itens":[]},
+  {"texto":"Os serviços serão prestados [LOCAL_DE_EXECUCAO], podendo ser realizados de forma presencial ou remota, conforme a natureza de cada atividade e o ajustado entre as PARTES.","itens":[]},
+  {"texto":"Não estão incluídos no objeto deste Contrato, salvo ajuste por escrito entre as PARTES: (a) atividades não descritas na subcláusula 1.1; (b) aquisição de equipamentos, softwares ou licenças; (c) despesas de terceiros, taxas e emolumentos; e (d) serviços que dependam de habilitação profissional diversa da declarada pela CONTRATADA.","itens":[]},
+  {"texto":"Serviços adicionais ou alteração do escopo deverão ser formalizados por termo aditivo ou por nova proposta comercial aceita pelas PARTES, com o correspondente ajuste de valor e de prazo.","itens":[]}
+ ]},
+ {"titulo":"CLÁUSULA SEGUNDA – DA EXECUÇÃO DOS SERVIÇOS","texto":"","subclausulas":[
+  {"texto":"A CONTRATADA executará os serviços com autonomia técnica, utilizando profissionais qualificados de sua escolha, observando as normas técnicas e a legislação aplicáveis à atividade.","itens":[]},
+  {"texto":"As datas, os horários e a forma de realização das atividades (visitas, reuniões, sessões de treinamento, inspeções ou levantamentos) serão definidos em comum acordo entre as PARTES, com antecedência mínima de 2 (dois) dias úteis.","itens":[]},
+  {"texto":"Conforme o tipo de serviço contratado, a execução observará ainda o seguinte:","itens":["Auditoria e consultoria: a CONTRATADA atuará com independência e imparcialidade, e suas conclusões refletirão as informações e os documentos disponibilizados pela CONTRATANTE até a data do trabalho;","Acompanhamento de implantação de sistemas: a CONTRATADA orientará e acompanhará as etapas acordadas, cabendo à CONTRATANTE as decisões de configuração, a validação das etapas e a disponibilização de pessoal e infraestrutura;","Treinamentos: o conteúdo, a carga horária, o número de participantes e a modalidade (presencial ou on-line) serão os indicados no objeto deste Contrato, e a CONTRATADA poderá emitir lista de presença e certificado aos participantes;","Emissão de laudos e pareceres: o documento será elaborado com base nas vistorias, nos ensaios e nos documentos analisados, será assinado pelo profissional responsável e, quando exigido pela legislação, acompanhado da respectiva anotação de responsabilidade técnica."]},
+  {"texto":"O descumprimento de prazos causado por falta de informações, documentos, acesso ou pessoal da CONTRATANTE prorrogará automaticamente os prazos da CONTRATADA pelo mesmo período, sem qualquer penalidade.","itens":[]}
+ ]},
+ {"titulo":"CLÁUSULA TERCEIRA – DAS ENTREGAS E DO ACEITE","texto":"","subclausulas":[
+  {"texto":"Ao final de cada serviço ou etapa, a CONTRATADA entregará à CONTRATANTE, conforme o caso, relatório, laudo, parecer, ata, lista de presença ou outro documento que comprove a execução.","itens":[]},
+  {"texto":"A CONTRATANTE terá o prazo de 5 (cinco) dias úteis, contados do recebimento, para aprovar a entrega ou apontar, por escrito e de forma fundamentada, as correções necessárias.","itens":[]},
+  {"texto":"Decorrido o prazo da subcláusula 3.2 sem manifestação da CONTRATANTE, a entrega será considerada aceita.","itens":[]},
+  {"texto":"As correções apontadas dentro do escopo contratado serão feitas pela CONTRATADA sem custo adicional, em prazo razoável ajustado entre as PARTES.","itens":[]}
+ ]},
+ {"titulo":"CLÁUSULA QUARTA – DO PREÇO E DAS CONDIÇÕES DE PAGAMENTO","texto":"","subclausulas":[
+  {"texto":"Pela prestação dos serviços objeto deste Contrato, a CONTRATANTE pagará à CONTRATADA o valor total de [VALOR] ([VALOR_EXTENSO]).","itens":[]},
+  {"texto":"O pagamento será feito em [PAGAMENTO], para [DADOS_PARA_PAGAMENTO] de titularidade da CONTRATADA, com vencimento em [DIA_VENCIMENTO].","itens":[]},
+  {"texto":"A CONTRATADA emitirá a nota fiscal correspondente a cada pagamento e a enviará ao endereço eletrônico da CONTRATANTE indicado neste Contrato. O comprovante de pagamento servirá como recibo de quitação.","itens":[]},
+  {"texto":"Os valores ajustados incluem todos os tributos incidentes sobre os serviços, ressalvadas as retenções legalmente obrigatórias, cuja responsabilidade caberá à parte designada pela legislação.","itens":[]},
+  {"texto":"Despesas de deslocamento, hospedagem e alimentação para serviços realizados fora do município da sede da CONTRATADA serão reembolsadas pela CONTRATANTE, desde que previamente autorizadas por escrito e comprovadas, salvo se já incluídas no valor do item 4.1.","itens":[]},
+  {"texto":"O atraso no pagamento sujeitará a CONTRATANTE a multa moratória de 2% (dois por cento) sobre o valor devido, juros de mora de 1% (um por cento) ao mês, calculados pro rata die, e correção monetária pelo IPCA/IBGE, além de autorizar a CONTRATADA a suspender os serviços até a regularização, mediante aviso prévio de 5 (cinco) dias.","itens":[]}
+ ]},
+ {"titulo":"CLÁUSULA QUINTA – DAS OBRIGAÇÕES DA CONTRATADA","texto":"","subclausulas":[
+  {"texto":"São obrigações da CONTRATADA:","itens":["executar os serviços com zelo, diligência e boa técnica, nos prazos acordados;","designar profissionais habilitados e qualificados para cada atividade;","informar à CONTRATANTE, por escrito, qualquer fato que possa comprometer a execução dos serviços ou os prazos;","entregar os documentos previstos na Cláusula Terceira;","responder pelos encargos trabalhistas, previdenciários e fiscais de seus profissionais."]}
+ ]},
+ {"titulo":"CLÁUSULA SEXTA – DAS OBRIGAÇÕES DA CONTRATANTE","texto":"","subclausulas":[
+  {"texto":"São obrigações da CONTRATANTE:","itens":["efetuar os pagamentos nos prazos e nas condições deste Contrato;","fornecer, em tempo hábil, as informações, os documentos e os acessos necessários à execução dos serviços, responsabilizando-se pela sua veracidade;","disponibilizar local, equipamentos, conexão à internet e pessoal necessários quando os serviços forem realizados em suas dependências;","indicar um responsável para acompanhar os serviços e validar as entregas;","garantir a participação dos colaboradores convocados para treinamentos, reuniões e etapas de implantação."]}
+ ]},
+ {"titulo":"CLÁUSULA SÉTIMA – DA RESPONSABILIDADE","texto":"","subclausulas":[
+  {"texto":"As obrigações da CONTRATADA são de meio, e não de resultado, salvo quanto à entrega dos documentos previstos neste Contrato.","itens":[]},
+  {"texto":"A CONTRATADA não responde por decisões tomadas pela CONTRATANTE com base nos relatórios, laudos ou orientações, nem por falhas decorrentes de informações incorretas ou incompletas fornecidas pela CONTRATANTE.","itens":[]},
+  {"texto":"A responsabilidade total da CONTRATADA por danos diretos comprovadamente causados na execução deste Contrato fica limitada ao valor total previsto no item 4.1, excluídos lucros cessantes e danos indiretos, salvo nos casos de dolo ou culpa grave.","itens":[]},
+  {"texto":"Este Contrato não gera vínculo empregatício, societário ou de subordinação entre as PARTES ou entre a CONTRATANTE e os profissionais da CONTRATADA.","itens":[]}
+ ]},
+ {"titulo":"CLÁUSULA OITAVA – DA CONFIDENCIALIDADE E DA PROPRIEDADE DOS DOCUMENTOS","texto":"","subclausulas":[
+  {"texto":"As PARTES manterão sigilo sobre todas as informações, documentos e dados a que tiverem acesso em razão deste Contrato, durante a sua vigência e por 5 (cinco) anos após o seu término, salvo autorização por escrito da outra PARTE ou determinação legal ou judicial.","itens":[]},
+  {"texto":"Os relatórios, laudos e demais documentos entregues pertencem à CONTRATANTE, que poderá utilizá-los para seus fins internos. As metodologias, os materiais didáticos, os modelos e as ferramentas da CONTRATADA continuam de sua titularidade e não poderão ser reproduzidos ou repassados a terceiros sem autorização.","itens":[]}
+ ]},
+ {"titulo":"CLÁUSULA NONA – DA PROTEÇÃO DE DADOS PESSOAIS","texto":"","subclausulas":[
+  {"texto":"Quando a execução dos serviços envolver o tratamento de dados pessoais, a CONTRATADA atuará como operadora, tratando-os apenas conforme as instruções da CONTRATANTE e para as finalidades deste Contrato, nos termos da Lei nº 13.709/2018 (LGPD).","itens":[]},
+  {"texto":"A CONTRATADA adotará medidas de segurança adequadas para proteger os dados pessoais, comunicará à CONTRATANTE qualquer incidente de segurança em até 2 (dois) dias úteis da sua ciência e, ao término do Contrato, devolverá ou eliminará os dados, ressalvada a guarda exigida por lei.","itens":[]}
+ ]},
+ {"titulo":"CLÁUSULA DÉCIMA – DA VIGÊNCIA","texto":"","subclausulas":[
+  {"texto":"Este Contrato vigorará de [INICIO] a [FIM], podendo ser prorrogado por termo aditivo assinado pelas PARTES.","itens":[]},
+  {"texto":"Os serviços em andamento na data do término serão concluídos nas mesmas condições deste Contrato, salvo acordo diverso entre as PARTES.","itens":[]}
+ ]},
+ {"titulo":"CLÁUSULA DÉCIMA PRIMEIRA – DA RESCISÃO","texto":"","subclausulas":[
+  {"texto":"Qualquer das PARTES poderá rescindir este Contrato, sem justa causa, mediante aviso prévio por escrito de 30 (trinta) dias.","itens":[]},
+  {"texto":"O Contrato poderá ser rescindido de imediato, por notificação, em caso de descumprimento de qualquer cláusula não sanado em 10 (dez) dias do recebimento da notificação, ou de falência, recuperação judicial ou insolvência da outra PARTE.","itens":[]},
+  {"texto":"Em qualquer hipótese de rescisão, a CONTRATANTE pagará os serviços já executados e as despesas autorizadas já realizadas até a data do término, proporcionalmente ao valor do item 4.1.","itens":[]},
+  {"texto":"A PARTE que der causa à rescisão por descumprimento pagará à outra multa não compensatória de 10% (dez por cento) do valor total do Contrato, sem prejuízo da indenização por perdas e danos comprovados.","itens":[]}
+ ]},
+ {"titulo":"CLÁUSULA DÉCIMA SEGUNDA – DAS DISPOSIÇÕES GERAIS","texto":"","subclausulas":[
+  {"texto":"As comunicações entre as PARTES serão feitas por escrito, preferencialmente pelos endereços eletrônicos indicados na qualificação.","itens":[]},
+  {"texto":"A tolerância de uma PARTE quanto ao descumprimento de qualquer obrigação pela outra não importará em renúncia ou novação.","itens":[]},
+  {"texto":"Este Contrato não poderá ser cedido ou transferido sem a concordância por escrito da outra PARTE.","itens":[]},
+  {"texto":"As PARTES reconhecem a validade da assinatura deste Contrato por meio eletrônico, nos termos da Medida Provisória nº 2.200-2/2001 e da Lei nº 14.063/2020.","itens":[]}
+ ]},
+ {"titulo":"CLÁUSULA DÉCIMA TERCEIRA – DO FORO","texto":"","subclausulas":[
+  {"texto":"Fica eleito o foro da [FORO] para dirimir quaisquer controvérsias decorrentes deste Contrato, com renúncia a qualquer outro, por mais privilegiado que seja.","itens":[]}
+ ]}
+]
