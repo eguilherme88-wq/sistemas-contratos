@@ -103,13 +103,29 @@ async function criarDocumento(dados, env) {
   form.append('file', new Blob([pdf], { type: 'application/pdf' }), arquivoNome);
 
   const doc = (await graphql(env, form)).createDocument;
+  await completarLinks(doc.signatures, env);
   return { id: doc.id, url: PAINEL + doc.id, sandbox: sandbox(env), signatarios: converterAssinaturas(doc.signatures, lista) };
 }
 
 async function consultarDocumento(id, env) {
   const doc = (await graphql(env, JSON.stringify({ query: CONSULTAR, variables: { id } }), 'application/json')).document;
   if (!doc) throw erro('Documento não encontrado no Autentique.', 404);
+  await completarLinks(doc.signatures, env);
   return { id: doc.id, url: PAINEL + doc.id, arquivoAssinado: doc.files?.signed || '', signatarios: converterAssinaturas(doc.signatures) };
+}
+
+// O Autentique só devolve link de assinatura para quem não recebe por e-mail. Para os pendentes sem link,
+// gera um com createLinkToSignature (ex.: o dono da conta, que não recebe o e-mail de convite).
+const GERAR_LINK = `mutation GerarLink($id: UUID!) { createLinkToSignature(public_id: $id) { short_link } }`;
+async function completarLinks(assinaturas = [], env) {
+  for (const a of assinaturas || []) {
+    if (a.signed || a.rejected || a.link?.short_link || !a.public_id) continue;
+    try {
+      const r = await graphql(env, JSON.stringify({ query: GERAR_LINK, variables: { id: a.public_id } }), 'application/json');
+      const link = r?.createLinkToSignature?.short_link;
+      if (link) a.link = { ...(a.link || {}), short_link: link };
+    } catch (e) { /* sem link: o signatário continua podendo assinar pelo e-mail */ }
+  }
 }
 
 function converterAssinaturas(assinaturas = [], enviados = []) {
