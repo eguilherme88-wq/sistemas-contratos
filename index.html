@@ -1038,7 +1038,7 @@
             <div class="flex gap-2"><button type="button" id="aditPuxarProposta" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-3 rounded-xl text-sm whitespace-nowrap">Puxar proposta</button>
               <button type="button" id="aditPuxarAvista" class="hidden bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold px-4 py-3 rounded-xl text-sm whitespace-nowrap">Puxar — à vista</button></div>
           </div>
-          <p class="text-xs text-emerald-900" id="aditPropostaInfo">Preenche a justificativa, o novo valor, o complemento do objeto e uma cláusula com o preço a partir da proposta. Confira antes de salvar.</p>
+          <p class="text-xs text-emerald-900" id="aditPropostaInfo">Ao escolher a proposta, preenche a justificativa (com os módulos e o número da proposta), o novo valor, o complemento do objeto e uma cláusula com o preço a partir da proposta. Confira antes de salvar.</p>
           <input type="hidden" id="aditPropostaId">
         </div>
 
@@ -2604,7 +2604,8 @@ function puxarPropostaAditivo(forma){
   const mensal=mensalPropostaPrec(p),unico=unicoPrec(p),aceite=p.aceite?`, aceita eletronicamente por ${p.aceite.nome} em ${new Date(p.aceite.dataHora).toLocaleString('pt-BR')}`:'';
   const atual=Number(String(c.valor||'').replace(/[^\d,]/g,'').replace(',','.'))||0;
   const acresc=valorContratoProposta(p,forma)/100;
-  $('aditJustificativa').value=`Considerando a Proposta Comercial nº ${num}, de ${dataBR(p.data)}${aceite}, as PARTES resolvem incluir no Contrato nº ${c.numero} os itens nela descritos, nas condições a seguir.`;
+  const itensJust=[mods.length?`${mods.length>1?'módulos':'módulo'} ${mods.map(m=>m.nome).join(', ')}`:'',servs.length?`${servs.length>1?'serviços':'serviço'} ${servs.map(x=>x.nome).join(', ')}`:''].filter(Boolean).join(' e ');
+  $('aditJustificativa').value=`Considerando a Proposta Comercial nº ${num}${itensJust?` (${itensJust})`:''}, de ${dataBR(p.data)}${aceite}, as PARTES resolvem incluir no Contrato nº ${c.numero} ${itensJust?(mods.length?'o'+(mods.length+servs.length>1?'s':'')+' ':'o'+(servs.length>1?'s':'')+' ')+itensJust:'os itens nela descritos'}, nas condições a seguir.`;
   const itens=[];
   if(mods.length)itens.push(`dos módulos ${mods.map(m=>m.nome).join('; ')}${p.tipo!=='servico'?' do sistema '+sistemaProposta(p).replace(/ \+ serviços$/,''):''}`);
   if(p.hospedagem?.valor)itens.push('da hospedagem');
@@ -4123,7 +4124,7 @@ function renderBarraUnificar(){
 
 $('aditPuxarProposta').addEventListener('click',()=>puxarPropostaAditivo('parcelado'));
 $('aditPuxarAvista').addEventListener('click',()=>puxarPropostaAditivo('avista'));
-$('aditPropostaSel').addEventListener('change',()=>{if(!$('aditPropostaSel').value)$('aditPropostaId').value='';atualizarBotaoAvistaAditivo()});
+$('aditPropostaSel').addEventListener('change',()=>{atualizarBotaoAvistaAditivo();if(!$('aditPropostaSel').value){$('aditPropostaId').value='';return}puxarPropostaAditivo('parcelado')});
 $('propConectar').addEventListener('click',precConectar);
 $('propSenha').addEventListener('keydown',e=>{if(e.key==='Enter')precConectar()});
 $('propBusca').addEventListener('input',renderPropostas);
