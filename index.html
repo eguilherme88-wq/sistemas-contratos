@@ -1882,6 +1882,24 @@ let listaNumeracao=null;
 function clausulasSemNumeroAntes(i){return (listaNumeracao||[]).slice(0,i).filter(clausulaSemNumero).length}
 function numeroSub(c,i,j){return clausulaSemNumero(c)?'':numeroClausula(c.titulo,i)+'.'+(j+1)}
 function textoSub(sub){let texto=String(sub.texto||'').trim(),titulo=String(sub.titulo||'').trim();let resultado=titulo&&titulo!==texto?(texto?titulo+' — '+texto:titulo):texto||titulo;return resultado.replace(/^\d+(?:\.\d+)*\.?(?:\s+|(?=[A-Za-zÀ-ú]))/,'')}
+// Itens por tipo de serviço ("Auditoria e consultoria: ...", "Treinamentos: ..."): no contrato de uma proposta de serviços
+// ficam só os itens dos serviços que estão na proposta. Itens sem tipo de serviço reconhecido continuam sempre.
+const CATEGORIAS_SERVICO=[/audit|consult/i,/implant|implementa/i,/treina|capacita|curso|workshop|palestra/i,/laudo|parecer|vistoria|per[ií]cia|inspe[çc]/i];
+function categoriasDoTexto(t){return CATEGORIAS_SERVICO.map((r,i)=>r.test(t)?i:-1).filter(i=>i>=0)}
+function itemDeServicoAplicavel(item,d){
+  if(!(d?.tipoServico||d?.listaServicos)||d.tipoProposta!=='servico')return true;
+  const m=String(item).replace(/^\s*-\s*/,'').match(/^([^:]{2,80}):/);if(!m)return true;
+  const cats=categoriasDoTexto(m[1]);if(!cats.length)return true;
+  const naProposta=categoriasDoTexto((d.tipoServico||'')+' '+(d.listaServicos||''));
+  return cats.some(c=>naProposta.includes(c));
+}
+function subsDoContrato(c,d){
+  const subs=subclausulasDaClausula(c);
+  if(!(d?.tipoServico||d?.listaServicos)||d.tipoProposta!=='servico')return subs;
+  const out=subs.map(sub=>{const it=(sub.itens||[]).filter(x=>itemDeServicoAplicavel(x,d));return it.length===(sub.itens||[]).length?sub:{...sub,itens:it,_filtrada:true}})
+    .filter(sub=>!(sub._filtrada&&!sub.itens.length&&/:\s*$/.test(textoSub(sub))));
+  return out.length?out:subs;
+}
 function subclausulasDaClausula(c){
   let subs=(c.subclausulas||[]).map(sub=>({...sub,itens:[...(sub.itens||[])]}));
   let texto=String(c.texto||'').trim();
@@ -1993,10 +2011,10 @@ let rodapeDocumento='';
 function docLogoHtml(){const l=obterLogoRelatorio();return /^data:image\/(png|jpeg|webp);base64,/.test(l)?`<img class="doc-logo" alt="Logomarca" src="${l}">`:''}
 // recebe HTML já escapado; itens com letra — a), b) — não levam travessão
 function docItemHtml(h){h=String(h).replace(/^\s*-\s*/,'');return `<p class="doc-item">${/^\(?[a-z]{1,4}\)/i.test(h)?'':'– '}${h}</p>`}
-function docClausulasHtml(lista,fmt){
+function docClausulasHtml(lista,fmt,d=null){
   listaNumeracao=lista;
   return lista.map((c,i)=>{
-    const subs=subclausulasDaClausula(c),itens=sub=>(sub.itens||[]).map(it=>docItemHtml(fmt(String(it).replace(/^\s*-\s*/,''),i))).join('');
+    const subs=subsDoContrato(c,d),itens=sub=>(sub.itens||[]).map(it=>docItemHtml(fmt(String(it).replace(/^\s*-\s*/,''),i))).join('');
     if(clausulaSemNumero(c))return `<section class="doc-clausula"><h2>${esc(c.titulo)}</h2>${subs.map(sub=>`<p class="doc-par">${fmt(String(sub.texto||textoSub(sub)),i)}</p>${itens(sub)}`).join('')}</section>`;
     return `<section class="doc-clausula"><h2>${esc(c.titulo)}</h2>${subs.map((sub,j)=>`<div class="doc-sub"><span class="doc-num">${numeroSub(c,i,j)}</span><div class="doc-sub-texto"><p>${fmt(textoSub(sub),i)}</p>${itens(sub)}</div></div>`).join('')}</section>`;
   }).join('');
@@ -2078,7 +2096,7 @@ function montarClausulas(lista,vals=[]){
   listaNumeracao=lista;
   $('contratoClausulas').innerHTML=lista.map((c,i)=>`
     <div class="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-3 contract-clause"><h4 class="text-xs font-bold text-blue-700 uppercase tracking-wider">${esc(c.titulo)}</h4>
-      ${subclausulasDaClausula(c).map((sub,j)=>`<div class="pl-4 border-l-2 border-blue-200 text-sm text-slate-700">${clausulaSemNumero(c)?'':`<div class="font-semibold">${numeroSub(c,i,j)}</div>`}<div class="flex flex-wrap items-center gap-1.5 mt-1">${camposTexto(clausulaSemNumero(c)?String(sub.texto||textoSub(sub)):textoSub(sub),vals[i])}</div>${(sub.itens||[]).map(it=>`<div class="flex gap-2 mt-1"><span>-</span><div class="flex flex-wrap items-center gap-1.5">${camposTexto(String(it).replace(/^\s*-\s*/,''),vals[i])}</div></div>`).join('')}</div>`).join('')}
+      ${subsDoContrato(c,dadosPropostaEditor).map((sub,j)=>`<div class="pl-4 border-l-2 border-blue-200 text-sm text-slate-700">${clausulaSemNumero(c)?'':`<div class="font-semibold">${numeroSub(c,i,j)}</div>`}<div class="flex flex-wrap items-center gap-1.5 mt-1">${camposTexto(clausulaSemNumero(c)?String(sub.texto||textoSub(sub)):textoSub(sub),vals[i])}</div>${(sub.itens||[]).map(it=>`<div class="flex gap-2 mt-1"><span>-</span><div class="flex flex-wrap items-center gap-1.5">${camposTexto(String(it).replace(/^\s*-\s*/,''),vals[i])}</div></div>`).join('')}</div>`).join('')}
     </div>`).join('');
 }
 
@@ -2492,8 +2510,8 @@ async function gerarPdfContrato(x){
   if(!temQualificacao)r.paragrafo(aberturaPadrao(x),{primeira:12,depois:5});
   lista.forEach((c,i)=>{
     r.tituloClausula(c.titulo);
-    if(clausulaSemNumero(c)){subclausulasDaClausula(c).forEach(sub=>{r.paragrafo(substituir(String(sub.texto||textoSub(sub)),x,i),{depois:2.5});(sub.itens||[]).forEach(it=>r.paragrafo(itemPdf(substituir(String(it).replace(/^\s*-\s*/,''),x,i)),{recuo:6,depois:1}))});r.st.y+=1;return}
-    subclausulasDaClausula(c).forEach((sub,j)=>{
+    if(clausulaSemNumero(c)){subsDoContrato(c,x.dadosProposta).forEach(sub=>{r.paragrafo(substituir(String(sub.texto||textoSub(sub)),x,i),{depois:2.5});(sub.itens||[]).forEach(it=>r.paragrafo(itemPdf(substituir(String(it).replace(/^\s*-\s*/,''),x,i)),{recuo:6,depois:1}))});r.st.y+=1;return}
+    subsDoContrato(c,x.dadosProposta).forEach((sub,j)=>{
       const num=`${numeroClausula(c.titulo,i)}.${j+1}`;r.garantir(r.altLinha(11)*2);
       doc.setFont('times','bold');doc.setFontSize(11);doc.setTextColor(30,58,95);doc.text(num,r.M,r.st.y+r.altLinha(11)*0.8);doc.setTextColor(0);
       r.paragrafo(substituir(textoSub(sub),x,i),{recuo:11,depois:1.5});
@@ -2849,7 +2867,7 @@ function visualizar(id){
     titulo:esc(tituloContrato(x)),subtitulo:[esc(x.tipo||''),x.dadosProposta?esc(referenciaProposta(x)):''].filter(Boolean).join(' · '),
     resumo:[['Contratante',docParte(x.contratante,x.docContratante)],['Contratada',docParte(x.contratada,x.docContratada)],['Objeto',esc(x.dadosProposta?.sistema||x.nome||'')],['Valor',docValor(x)],['Vigência',docVigencia(x)]],
     abertura:lista.some(clausulaSemNumero)?'':esc(aberturaPadrao(x)),
-    corpo:docClausulasHtml(lista,(t,i)=>esc(substituir(t,x,i))),
+    corpo:docClausulasHtml(lista,(t,i)=>esc(substituir(t,x,i)),x.dadosProposta||null),
     fecho,local:`${esc(localContrato(x))}, ${new Date().toLocaleDateString('pt-BR')}.`,
     assinaturas:[{nome:esc(x.contratante),papel:'CONTRATANTE',doc:String(x.docContratante||'').trim()?'CNPJ/CPF nº '+esc(x.docContratante):''},{nome:esc(x.contratada),papel:'CONTRATADA',doc:String(x.docContratada||'').trim()?'CNPJ/CPF nº '+esc(x.docContratada):''}],
     testemunhas,
@@ -4247,7 +4265,7 @@ function badgeRevisao(x){
 // texto da minuta já com os valores do contrato (o que o cliente vai ler)
 function documentoRevisao(c){
   const lista=c.clausulas||modelo;listaNumeracao=lista;
-  const clausulas=lista.map((cl,i)=>{const sem=clausulaSemNumero(cl);return {titulo:cl.titulo||'',semNumero:sem,subs:subclausulasDaClausula(cl).map((sub,j)=>({num:numeroSub(cl,i,j),texto:substituir(sem?String(sub.texto||textoSub(sub)):textoSub(sub),c,i),itens:(sub.itens||[]).map(it=>substituir(String(it).replace(/^\s*-\s*/,''),c,i))}))}});
+  const clausulas=lista.map((cl,i)=>{const sem=clausulaSemNumero(cl);return {titulo:cl.titulo||'',semNumero:sem,subs:subsDoContrato(cl,c.dadosProposta).map((sub,j)=>({num:numeroSub(cl,i,j),texto:substituir(sem?String(sub.texto||textoSub(sub)):textoSub(sub),c,i),itens:(sub.itens||[]).map(it=>substituir(String(it).replace(/^\s*-\s*/,''),c,i))}))}});
   const valor=c.dadosProposta?.valorMensal?c.dadosProposta.valorMensal+' mensais':(String(c.valor??'').trim()?moeda(c.valor):'');
   const parte=(n,d)=>(n||'')+(String(d||'').trim()?' — CNPJ/CPF nº '+d:'');
   const logo=obterLogoRelatorio();
