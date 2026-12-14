@@ -1031,6 +1031,17 @@
           </div>
         </div>
 
+        <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-col md:flex-row md:items-end gap-3">
+            <div class="flex-1"><label class="block text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2" for="aditPropostaSel">Puxar proposta comercial aceita (opcional)</label>
+              <select class="w-full bg-white border border-emerald-200 rounded-xl px-4 py-3 text-sm" id="aditPropostaSel"></select></div>
+            <div class="flex gap-2"><button type="button" id="aditPuxarProposta" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-3 rounded-xl text-sm whitespace-nowrap">Puxar proposta</button>
+              <button type="button" id="aditPuxarAvista" class="hidden bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold px-4 py-3 rounded-xl text-sm whitespace-nowrap">Puxar — à vista</button></div>
+          </div>
+          <p class="text-xs text-emerald-900" id="aditPropostaInfo">Preenche a justificativa, o novo valor, o complemento do objeto e uma cláusula com o preço a partir da proposta. Confira antes de salvar.</p>
+          <input type="hidden" id="aditPropostaId">
+        </div>
+
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Considerandos / Justificativa</label>
           <textarea class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" id="aditJustificativa" rows="3" placeholder="Motivo da celebração deste aditivo..."></textarea>
@@ -2567,6 +2578,50 @@ async function gerarPdfAditivo(contrato,aditivo){
 }
 
 /* ---------- Aditivos Contratuais ---------- */
+
+/* ---------- Aditivo a partir de uma proposta comercial aceita ---------- */
+function propostasParaAditivo(c,atualId=''){
+  const ps=precDados?.propostas||[];
+  const nomeCli=String(c.contratante||'').trim().toLowerCase();
+  return ps.filter(p=>statusProposta(p)==='Aceita'&&(p.id===atualId||!contratoDaProposta(p))&&(String(clienteProposta(p).nome||p.cliente||'').trim().toLowerCase()===nomeCli))
+    .sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
+}
+function montarPropostasAditivo(c,atualId=''){
+  const sel=$('aditPropostaSel');if(!sel)return;
+  $('aditPropostaId').value=atualId||'';
+  if(!precDados){sel.innerHTML='<option value="">Conecte o sistema de precificação em Propostas Comerciais para listar as propostas</option>';sel.disabled=true;$('aditPuxarProposta').disabled=true;$('aditPuxarAvista').classList.add('hidden');return}
+  const lista=propostasParaAditivo(c,atualId);
+  sel.disabled=!lista.length;$('aditPuxarProposta').disabled=!lista.length;
+  sel.innerHTML=lista.length?'<option value="">Selecione a proposta…</option>'+lista.map(p=>{const m=mensalPropostaPrec(p),u=unicoPrec(p);return `<option value="${esc(p.id)}" ${p.id===atualId?'selected':''}>${esc(numeroProposta(p))} · ${esc(dataBR(p.data))} · ${esc(sistemaProposta(p))}${m?' · '+brl(m)+'/mês':''}${u?' · '+brl(u)+' único':''}</option>`}).join('')
+    :`<option value="">Nenhuma proposta aceita sem contrato para ${esc(c.contratante||'este cliente')}</option>`;
+  atualizarBotaoAvistaAditivo();
+}
+function atualizarBotaoAvistaAditivo(){const p=precDados?.propostas?.find(x=>x.id===$('aditPropostaSel').value);const c=p&&condicoesPropostaPrec(p);$('aditPuxarAvista').classList.toggle('hidden',!(p&&c.ambas&&recorrentePrec(p)));$('aditPuxarProposta').textContent=p&&c.ambas&&recorrentePrec(p)?'Puxar — 12 parcelas':'Puxar proposta'}
+function puxarPropostaAditivo(forma){
+  const c=contratos.find(x=>x.id===contratoAditivoAtual);if(!c)return;
+  const p=precDados?.propostas?.find(x=>x.id===$('aditPropostaSel').value);if(!p)return toast('Selecione uma proposta aceita.');
+  const cond=condicoesPropostaPrec(p),fp=formaDaProposta(p,forma),num=numeroProposta(p),mods=modulosProposta(p),servs=servicosPrec(p);
+  const mensal=mensalPropostaPrec(p),unico=unicoPrec(p),aceite=p.aceite?`, aceita eletronicamente por ${p.aceite.nome} em ${new Date(p.aceite.dataHora).toLocaleString('pt-BR')}`:'';
+  const atual=Number(String(c.valor||'').replace(/[^\d,]/g,'').replace(',','.'))||0;
+  const acresc=valorContratoProposta(p,forma)/100;
+  $('aditJustificativa').value=`Considerando a Proposta Comercial nº ${num}, de ${dataBR(p.data)}${aceite}, as PARTES resolvem incluir no Contrato nº ${c.numero} os itens nela descritos, nas condições a seguir.`;
+  const itens=[];
+  if(mods.length)itens.push(`dos módulos ${mods.map(m=>m.nome).join('; ')}${p.tipo!=='servico'?' do sistema '+sistemaProposta(p).replace(/ \+ serviços$/,''):''}`);
+  if(p.hospedagem?.valor)itens.push('da hospedagem');
+  if(servs.length)itens.push(`dos serviços ${servs.map(x=>{const q=Number(x.qtd)||0;return x.nome+(q?` (${q.toLocaleString('pt-BR')}${x.unidade?' '+x.unidade:''})`:'')}).join('; ')}`);
+  $('aditNovoObjeto').value=`Inclusão no objeto deste Contrato ${itens.join(', ')||'dos itens da proposta'}, conforme Proposta Comercial nº ${num}.`;
+  $('aditNovoValor').value=moeda((atual+acresc).toFixed(2));
+  const cl=[];
+  if(mensal&&fp==='parcelado')cl.push(`Em razão da inclusão prevista neste Termo Aditivo, a mensalidade do Contrato fica acrescida de ${brl(cond.parcela||mensal)} (${valorEmExtenso((cond.parcela||mensal).toFixed(2))}) por mês, a partir da data de assinatura deste Termo Aditivo, com os mesmos vencimento e forma de pagamento já ajustados no Contrato.`);
+  if(mensal&&fp==='avista')cl.push(`Em razão da inclusão prevista neste Termo Aditivo, a CONTRATANTE pagará à CONTRATADA o valor de ${brl(cond.avistaValor)} (${valorEmExtenso(Number(cond.avistaValor).toFixed(2))}), à vista, referente ao período de ${Number(p.prazoMeses)||12} meses, com desconto conforme a Proposta Comercial nº ${num}.`);
+  if(unico)cl.push(`Pelos serviços incluídos por este Termo Aditivo, a CONTRATANTE pagará à CONTRATADA o valor de ${brl(unico)} (${valorEmExtenso(unico.toFixed(2))}), em pagamento único${p.meioPagamento?', por meio de '+p.meioPagamento:''}.`);
+  if(p.condicao)cl.push(`Observação da Proposta Comercial nº ${num}: ${p.condicao}`);
+  const existentes=lerClausulasAditivo().filter(t=>!/Proposta Comercial nº|Termo Aditivo, a mensalidade|incluídos por este Termo Aditivo/.test(t));
+  montarClausulasAditivo([...cl,...existentes]);
+  $('aditPropostaId').value=p.id;
+  $('aditPropostaInfo').textContent=`Proposta ${num} puxada. Novo valor = ${c.valor||'R$ 0,00'} + ${brl(acresc)}. Confira e salve o aditivo.`;
+  toast(`Proposta ${num} puxada para o aditivo. Confira os campos e clique em salvar.`);
+}
 function proximoNumeroAditivo(c){return `${c.numero}-ADT-${String((c.aditivos?.length||0)+1).padStart(2,'0')}`}
 function resumoAlteracoesAditivo(a){
   const partes=[];
@@ -2616,6 +2671,7 @@ function novoAditivo(){
   $('aditData').value=dataBR(new Date().toISOString().slice(0,10));
   $('aditJustificativa').value='';$('aditNovoValor').value='';$('aditNovaVigenciaFim').value='';$('aditNovoObjeto').value='';
   montarClausulasAditivo([]);
+  montarPropostasAditivo(c,'');
   montarSignatarios((c.signatarios||[]).filter(s=>s.papel==='Contratante'||s.papel==='Contratada').map(s=>({nome:s.nome,email:s.email,papel:s.papel})),'signatariosAditivo');
   atualizarPainelAssinaturaAditivo();
   $('aditOrigemResumo').innerHTML=resumoOrigemAditivo(c);
@@ -2630,6 +2686,7 @@ function editarAditivo(id){
   $('aditData').value=dataBR(a.data);$('aditJustificativa').value=a.justificativa||'';
   $('aditNovoValor').value=a.novoValor||'';$('aditNovaVigenciaFim').value=dataBR(a.novaVigenciaFim)||'';$('aditNovoObjeto').value=a.novoObjeto||'';
   montarClausulasAditivo(a.clausulas||[]);
+  montarPropostasAditivo(c,a.propostaId||'');
   montarSignatarios(a.signatarios||[],'signatariosAditivo');
   atualizarPainelAssinaturaAditivo(a);
   $('aditOrigemResumo').innerHTML=resumoOrigemAditivo(c);
@@ -2656,6 +2713,7 @@ function persistirAditivo(){
     novaVigenciaFim:dataISO($('aditNovaVigenciaFim').value)||'',
     novoObjeto:$('aditNovoObjeto').value.trim(),
     clausulas,
+    ...(()=>{const pid=$('aditPropostaId').value,p=pid&&precDados?.propostas?.find(x=>x.id===pid);return pid?{propostaId:pid,propostaNumero:p?numeroProposta(p):(anterior?.propostaNumero||'')}:{propostaId:'',propostaNumero:''}})(),
     signatarios:lerSignatarios('signatariosAditivo'),
     assinaturaStatus:$('adtAssinaturaStatus')?.textContent||'Não enviado',
     status:anterior?.status||'Minuta',
@@ -3812,7 +3870,7 @@ function dadosPropostaParaContrato(p,forma){
 }
 // Descrição dos serviços da(s) proposta(s) para o [OBJETO]: nome — quantidade e unidade
 function objetoServicos(lista){return lista.flatMap(p=>servicosPrec(p)).map(x=>{const q=Number(x.qtd)||0;return `${x.nome}${q?` (${q.toLocaleString('pt-BR')}${x.unidade?' '+x.unidade:''})`:''}`}).join('; ')||'serviços descritos na proposta comercial'}
-function contratoDaProposta(p){return contratos.find(c=>c.propostaId===p.id||(Array.isArray(c.propostaIds)&&c.propostaIds.includes(p.id)))}
+function contratoDaProposta(p){return contratos.find(c=>c.propostaId===p.id||(Array.isArray(c.propostaIds)&&c.propostaIds.includes(p.id))||(c.aditivos||[]).some(a=>a.propostaId===p.id))}
 function linkPublicoProposta(p){return p.linkToken&&p.linkPublicado?`${URL_PROPOSTA_PUBLICA}?p=${encodeURIComponent(p.linkToken)}`:''}
 function seloStatusProposta(st){
   const c=st==='Aceita'?'text-emerald-700 bg-emerald-50 border-emerald-200':st==='Recusada'?'text-rose-700 bg-rose-50 border-rose-200':'text-amber-700 bg-amber-50 border-amber-200';
@@ -4063,6 +4121,9 @@ function renderBarraUnificar(){
       :`<button type="button" class="prop-unificar ${btn} bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed" data-forma="parcelado" ${ok?'':'disabled'}>Unificar em um contrato</button>`}</div>`;
 }
 
+$('aditPuxarProposta').addEventListener('click',()=>puxarPropostaAditivo('parcelado'));
+$('aditPuxarAvista').addEventListener('click',()=>puxarPropostaAditivo('avista'));
+$('aditPropostaSel').addEventListener('change',()=>{if(!$('aditPropostaSel').value)$('aditPropostaId').value='';atualizarBotaoAvistaAditivo()});
 $('propConectar').addEventListener('click',precConectar);
 $('propSenha').addEventListener('keydown',e=>{if(e.key==='Enter')precConectar()});
 $('propBusca').addEventListener('input',renderPropostas);
