@@ -1118,10 +1118,12 @@
               <input class="w-full md:w-80 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm" id="propBusca" placeholder="Buscar por cliente, número ou sistema...">
             </div>
           </div>
+          <div id="propBarraUnificar" class="px-6 py-3 bg-blue-50 border-b border-blue-200 flex flex-col md:flex-row md:items-center justify-between gap-3" style="display:none"></div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse tabela-resp">
               <thead>
                 <tr class="bg-slate-50/70 border-b border-slate-200/60 text-slate-400 text-[11px] font-bold uppercase tracking-wider">
+                  <th class="py-3 pl-4 pr-0 w-8" title="Marque propostas aceitas do mesmo cliente para unificar em um único contrato"></th>
                   <th class="py-3 px-4">Proposta</th>
                   <th class="py-3 px-4">Cliente</th>
                   <th class="py-3 px-4">Sistema</th>
@@ -2484,7 +2486,7 @@ async function gerarPdfContrato(x){
   const anexo=anexoProposta(x);
   if(anexo.length){
     doc.addPage();r.st.y=r.TOPO;
-    r.tituloClausula(`ANEXO I – PROPOSTA COMERCIAL Nº ${x.dadosProposta.numero}`);r.st.y+=2;
+    r.tituloClausula(tituloAnexoProposta(x.dadosProposta));r.st.y+=2;
     r.resumo([...anexo,[x.dadosProposta.tipoProposta==='servico'?'Serviços contratados':x.dadosProposta.tipoProposta==='ambos'?'Módulos e serviços contratados':'Módulos contratados',x.dadosProposta.tabelaModulos||'']]);
   }
   r.rodape(`Contrato nº ${x.numero||''} — ${x.nome||''}`);
@@ -2748,7 +2750,7 @@ function objetoContrato(){
     clausulasPersonalizadas:clausulasAlteradas,
     modeloOrigem:clausulasAlteradas?'contrato':(origemClausulasContrato||'padrao'),
     ...(!clausulasAlteradas&&origemClausulasContrato==='empresa'?{modeloEmpresaId:idContratante($('contratante').value)}:{}),
-    ...(propostaEmEdicao?{propostaId:propostaEmEdicao.id,propostaNumero:propostaEmEdicao.numero}:{}),
+    ...(propostaEmEdicao?{propostaId:propostaEmEdicao.id,propostaNumero:propostaEmEdicao.numero,...(propostaEmEdicao.ids?.length>1?{propostaIds:propostaEmEdicao.ids}:{})}:{}),
     ...(dadosPropostaEditor?{dadosProposta:dadosPropostaEditor}:{}),
     formaAssinatura:formaAssinaturaAtual(),
     atualizado:Date.now()
@@ -2800,11 +2802,12 @@ const CAMPO_EM_BRANCO='_______________';
 function substituir(t,x,i){let v=x.vals?.[i]||{};return t.replace(/\[([^\]]+)\]/g,a=>{let r=valorVinculado(a,x)??v[a];return r==null||String(r).trim()===''?CAMPO_EM_BRANCO:r})}
 
 function tituloContrato(x){const t=x.dadosProposta?.tipoProposta;return !x.dadosProposta?'INSTRUMENTO PARTICULAR DE CONTRATO':t==='servico'?'CONTRATO DE PRESTAÇÃO DE SERVIÇOS':t==='ambos'?'CONTRATO DE LICENCIAMENTO DE USO DE SOFTWARE NA MODALIDADE SaaS E PRESTAÇÃO DE SERVIÇOS':'CONTRATO DE LICENCIAMENTO DE USO DE SOFTWARE NA MODALIDADE SaaS'}
-function referenciaProposta(x){const d=x.dadosProposta;if(!d)return '';return `Referência: Proposta Comercial nº ${d.numero}, emitida em ${d.data}${d.aceiteData?' e aceita eletronicamente em '+d.aceiteData:''}.`}
+function referenciaProposta(x){const d=x.dadosProposta;if(!d)return '';if(d.unificada)return `Referência: Propostas Comerciais nº ${d.numero}, emitidas em ${d.data}${d.aceiteData?' e aceitas eletronicamente em '+d.aceiteData:''}.`;return `Referência: Proposta Comercial nº ${d.numero}, emitida em ${d.data}${d.aceiteData?' e aceita eletronicamente em '+d.aceiteData:''}.`}
+function tituloAnexoProposta(d){return d.unificada?`ANEXO I – PROPOSTAS COMERCIAIS Nº ${d.numero}`:`ANEXO I – PROPOSTA COMERCIAL Nº ${d.numero}`}
 function aberturaPadrao(x){return `Pelo presente instrumento particular, de um lado ${x.contratante} (${x.docContratante||'Documento não informado'}), estabelecida em ${x.enderecoContratante||'Endereço não informado'}, doravante denominada simplesmente CONTRATANTE, e de outro lado ${x.contratada} (${x.docContratada||'Documento não informado'}), estabelecida em ${x.enderecoContratada||'Endereço não informado'}, doravante denominada CONTRATADA, celebram o presente contrato que se regerá pelas cláusulas seguintes:`}
 function localContrato(x){return x.dadosProposta?.cidadeContratada||x.foro||'Comarca Geral'}
 function anexoProposta(x){const d=x.dadosProposta;if(!d)return [];return [
-  ['Sistema',`${d.sistema}`],['Emitida em',d.data],...(d.tipoProposta==='servico'?[]:[['Módulos',`${d.qtdModulos}, conforme Cláusula Segunda`]]),...(d.qtdServicos?[['Serviços',d.qtdServicos]]:[]),...(d.valorMensal?[['Mensalidade',d.valorMensal]]:[]),...(d.valorServicosUnico?[['Serviços de pagamento único',d.valorServicosUnico]]:[]),
+  ['Sistema',`${d.sistema}`],[d.unificada?'Emitidas em':'Emitida em',d.data],...(d.tipoProposta==='servico'?[]:[['Módulos',`${d.qtdModulos}, conforme Cláusula Segunda`]]),...(d.qtdServicos?[['Serviços',d.qtdServicos]]:[]),...(d.valorMensal?[['Mensalidade',d.valorMensal]]:[]),...(d.valorServicosUnico?[['Serviços de pagamento único',d.valorServicosUnico]]:[]),
   ...(d.condicoes?[['Condições',d.condicoes]]:[]),['Meio de pagamento',d.meioPagamento||'—'],
   ...(d.aceite?[['Aceite eletrônico da CONTRATANTE',d.aceite+(d.aceiteRegistro?' — registro '+d.aceiteRegistro:'')]]:[]),
   ...(d.assinaturaContratada?[['Assinatura eletrônica da CONTRATADA',d.assinaturaContratada]]:[]),
@@ -2825,7 +2828,7 @@ function visualizar(id){
     fecho,local:`${esc(localContrato(x))}, ${new Date().toLocaleDateString('pt-BR')}.`,
     assinaturas:[{nome:esc(x.contratante),papel:'CONTRATANTE',doc:String(x.docContratante||'').trim()?'CNPJ/CPF nº '+esc(x.docContratante):''},{nome:esc(x.contratada),papel:'CONTRATADA',doc:String(x.docContratada||'').trim()?'CNPJ/CPF nº '+esc(x.docContratada):''}],
     testemunhas,
-    anexo:anexo.length?`<section class="doc-clausula doc-anexo"><h2>ANEXO I – PROPOSTA COMERCIAL Nº ${esc(x.dadosProposta.numero)}</h2><table class="doc-resumo"><tbody>${anexo.map(([k,v])=>`<tr><th>${esc(k)}</th><td style="white-space:pre-line">${esc(v)}</td></tr>`).join('')}<tr><th>Módulos contratados</th><td style="white-space:pre-line">${esc(x.dadosProposta.tabelaModulos||'')}</td></tr></tbody></table></section>`:'',
+    anexo:anexo.length?`<section class="doc-clausula doc-anexo"><h2>${esc(tituloAnexoProposta(x.dadosProposta))}</h2><table class="doc-resumo"><tbody>${anexo.map(([k,v])=>`<tr><th>${esc(k)}</th><td style="white-space:pre-line">${esc(v)}</td></tr>`).join('')}<tr><th>Módulos contratados</th><td style="white-space:pre-line">${esc(x.dadosProposta.tabelaModulos||'')}</td></tr></tbody></table></section>`:'',
     marca:x.status==='Minuta'?'MINUTA':'',
     rodape:`Contrato nº ${x.numero||''}`
   });
@@ -3757,7 +3760,7 @@ function dadosPropostaParaContrato(p,forma){
     observacao:p.condicao||''
   };
 }
-function contratoDaProposta(p){return contratos.find(c=>c.propostaId===p.id)}
+function contratoDaProposta(p){return contratos.find(c=>c.propostaId===p.id||(Array.isArray(c.propostaIds)&&c.propostaIds.includes(p.id)))}
 function linkPublicoProposta(p){return p.linkToken&&p.linkPublicado?`${URL_PROPOSTA_PUBLICA}?p=${encodeURIComponent(p.linkToken)}`:''}
 function seloStatusProposta(st){
   const c=st==='Aceita'?'text-emerald-700 bg-emerald-50 border-emerald-200':st==='Recusada'?'text-rose-700 bg-rose-50 border-rose-200':'text-amber-700 bg-amber-50 border-amber-200';
@@ -3776,8 +3779,8 @@ function renderPropostas(){
   info.innerHTML=`<span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">● Conectado automaticamente</span>${admin?'<button type="button" id="propDesconectar" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-200">Desconectar</button>':''}`;
   login.style.display='none';cont.style.display='';
   const lista=$('propLista');
-  if(precErro){lista.innerHTML=`<tr><td colspan="6" class="py-10 px-6 text-center text-rose-600">${esc(precErro)}</td></tr>`;return}
-  if(precCarregando||!precDados){lista.innerHTML='<tr><td colspan="6" class="py-10 px-6 text-center text-slate-500">Carregando propostas…</td></tr>';return}
+  if(precErro){lista.innerHTML=`<tr><td colspan="7" class="py-10 px-6 text-center text-rose-600">${esc(precErro)}</td></tr>`;return}
+  if(precCarregando||!precDados){lista.innerHTML='<tr><td colspan="7" class="py-10 px-6 text-center text-slate-500">Carregando propostas…</td></tr>';return}
 
   const todas=precDados.propostas;
   $('propKTotal').textContent=todas.length;
@@ -3789,8 +3792,11 @@ function renderPropostas(){
   const fs=$('propFiltroStatus').value,q=$('propBusca').value.trim().toLowerCase();
   const filtradas=todas.filter(p=>(!fs||statusProposta(p)===fs)&&(!q||[p.cliente,numeroProposta(p),sistemaProposta(p),p.contato].some(v=>String(v||'').toLowerCase().includes(q))))
     .sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
-  if(!filtradas.length){lista.innerHTML=`<tr><td colspan="6" class="py-10 px-6 text-center text-slate-500">${todas.length?'Nenhuma proposta encontrada com esses filtros.':'Nenhuma proposta cadastrada no sistema de precificação.'}</td></tr>`;return}
+  if(!filtradas.length){lista.innerHTML=`<tr><td colspan="7" class="py-10 px-6 text-center text-slate-500">${todas.length?'Nenhuma proposta encontrada com esses filtros.':'Nenhuma proposta cadastrada no sistema de precificação.'}</td></tr>`;return}
   const podeCriar=pode('contratos','criar');
+  [...propSelecionadas].forEach(id=>{const p=todas.find(x=>x.id===id);if(!p||!propostaSelecionavel(p))propSelecionadas.delete(id)});
+  const clienteSel=propostasSelecionadas()[0];
+  renderBarraUnificar();
   lista.innerHTML=filtradas.map(p=>{
     const st=statusProposta(p),c=condicoesPropostaPrec(p),ct=contratoDaProposta(p);
     const cond=!recorrentePrec(p)?`<span class="whitespace-nowrap font-semibold text-slate-800">${brl(unicoPrec(p))}</span><br><small class="text-slate-500 whitespace-nowrap">pagamento único</small>`:`<span class="whitespace-nowrap font-semibold text-slate-800">${c.parcelado?(c.m12?`12 × ${brl(c.parcela)}`:`${brl(c.parcela)}/mês`):`À vista ${brl(c.avistaValor)}`}</span>${c.ambas?`<br><small class="text-slate-500 whitespace-nowrap">ou à vista ${brl(c.avistaValor)}</small>`:''}${unicoPrec(p)?`<br><small class="text-slate-500 whitespace-nowrap">+ ${brl(unicoPrec(p))} em serviços</small>`:''}`;
@@ -3800,7 +3806,10 @@ function renderPropostas(){
       :(!podeCriar?'':st==='Aceita'?`<button type="button" class="prop-gerar ${btn} bg-blue-600 hover:bg-blue-700 text-white" data-id="${esc(p.id)}">＋ Contrato</button>`
         :`<button type="button" class="${btn} bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed" disabled title="Disponível depois que a proposta for aceita">＋ Contrato</button>`);
     const selo={Aceita:'text-emerald-700 bg-emerald-50 border-emerald-200',Recusada:'text-rose-700 bg-rose-50 border-rose-200'}[st]||'text-amber-700 bg-amber-50 border-amber-200';
-    return `<tr class="hover:bg-slate-50/60 align-top">
+    const selec=propostaSelecionavel(p),marcada=propSelecionadas.has(p.id),outroCli=clienteSel&&chaveClienteProposta(clienteSel)!==chaveClienteProposta(p);
+    const caixa=selec?`<input type="checkbox" class="prop-sel w-4 h-4 accent-blue-600 cursor-pointer ${outroCli?'opacity-40':''}" data-id="${esc(p.id)}" ${marcada?'checked':''} title="${outroCli?'Outro cliente — só é possível unificar propostas do mesmo cliente':'Marcar para unificar em um único contrato'}">`:'';
+    return `<tr class="hover:bg-slate-50/60 align-top ${marcada?'bg-blue-50/60':''}">
+      <td class="py-3 pl-4 pr-0">${caixa}</td>
       <td class="py-3 px-4 whitespace-nowrap"><b class="font-mono text-slate-800">${esc(numeroProposta(p))}</b><div class="text-xs text-slate-500 mt-0.5">${esc(dataBR(p.data))}</div></td>
       <td class="py-3 px-4 min-w-[200px]"><b class="text-slate-900 leading-snug">${esc(p.cliente)}</b>${p.contato?`<div class="text-xs text-slate-500 mt-0.5">${esc(p.contato)}</div>`:''}${aceite}</td>
       <td class="py-3 px-4">${esc(sistemaProposta(p))}<div class="text-xs text-slate-500 mt-0.5">${[(p.modulosIds||[]).length?(p.modulosIds||[]).length+' módulo(s)':'',servicosPrec(p).length?servicosPrec(p).length+' serviço(s)':''].filter(Boolean).join(' · ')||'0 módulo(s)'}</div></td>
@@ -3902,6 +3911,105 @@ function gerarContratoDaProposta(id,forma){
   toast(`Contrato preenchido com a proposta nº ${num}. Confira os dados e clique em "Salvar Contrato".`+(rc?.nova?' O cliente foi cadastrado em Contratantes.':''));
 }
 
+
+/* ---------- Unificar várias propostas aceitas em um único contrato ---------- */
+var propSelecionadas=new Set();
+function chaveClienteProposta(p){return p.clienteId?'id:'+p.clienteId:'nome:'+String(p.cliente||'').trim().toLowerCase()}
+function propostaSelecionavel(p){return statusProposta(p)==='Aceita'&&!contratoDaProposta(p)&&pode('contratos','criar')}
+function propostasSelecionadas(){return (precDados?.propostas||[]).filter(p=>propSelecionadas.has(p.id)&&propostaSelecionavel(p)).sort((a,b)=>String(a.data||'').localeCompare(String(b.data||'')))}
+// Mensalidade da proposta (mesma regra de dadosPropostaParaContrato)
+function mensalPropostaPrec(p){
+  if(!recorrentePrec(p))return 0;
+  const c=condicoesPropostaPrec(p),somaMods=modulosProposta(p).reduce((a,m)=>a+m.valor,0),servMens=servicosPrec(p).filter(x=>x.cobranca==='mensal').reduce((a,x)=>a+(Number(x.total)||0),0);
+  return c.parcela||Number(p.mensal)||somaMods+(p.hospedagem?.valor||0)+servMens;
+}
+// Forma de pagamento aplicada a cada proposta: à vista só onde a proposta oferece à vista
+function formaDaProposta(p,forma){const c=condicoesPropostaPrec(p);if(!recorrentePrec(p))return 'unico';if(forma==='avista'&&c.avista)return 'avista';return c.parcelado?'parcelado':'avista'}
+function valorContratoProposta(p,forma){const c=condicoesPropostaPrec(p),fp=formaDaProposta(p,forma),u=Math.round(unicoPrec(p)*100);return fp==='unico'?u:fp==='avista'?Math.round(c.avistaValor*100)+u:Math.round(c.parcela*100)*12+u}
+function dadosPropostasUnificadas(lista,forma){
+  const ds=lista.map(p=>dadosPropostaParaContrato(p,formaDaProposta(p,forma)==='avista'?'avista':'parcelado'));
+  const unicos=a=>[...new Set(a.filter(Boolean))],primeiro=k=>ds.map(d=>d[k]).find(Boolean)||'';
+  const temSis=lista.some(p=>p.tipo!=='servico'),temServ=lista.some(p=>p.tipo==='servico'||p.tipo==='ambos'||servicosPrec(p).length);
+  const nMods=lista.reduce((a,p)=>a+modulosProposta(p).length,0),nServ=lista.reduce((a,p)=>a+servicosPrec(p).length,0);
+  const mensal=lista.reduce((a,p)=>a+mensalPropostaPrec(p),0),unico=lista.reduce((a,p)=>a+unicoPrec(p),0);
+  const porProposta=(k,sep='\n')=>ds.filter(d=>d[k]).map(d=>`Proposta nº ${d.numero}: ${d[k]}`).join(sep);
+  const tabela=ds.map((d,i)=>[`Proposta nº ${d.numero} — ${sistemaProposta(lista[i])}:`,d.tabelaModulos||'(sem itens)'].join('\n'));
+  if(mensal&&lista.filter(recorrentePrec).length>1)tabela.push(`Mensalidade total das propostas unificadas: ${brl(mensal)}/mês`);
+  if(unico&&lista.filter(p=>unicoPrec(p)).length>1)tabela.push(`Serviços de pagamento único (total): ${brl(unico)}`);
+  return {
+    unificada:true,qtdPropostas:lista.length,propostas:lista.map(p=>({id:p.id,numero:numeroProposta(p)})),
+    numero:ds.map(d=>d.numero).join(', '),data:unicos(ds.map(d=>d.data)).join(', '),sistema:unicos(lista.map(sistemaProposta)).join(' + '),
+    qtdModulos:extensoNumero(nMods),tabelaModulos:tabela.join('\n\n'),listaModulos:ds.map(d=>d.listaModulos).filter(Boolean).join('; '),
+    tipoProposta:temSis&&temServ?'ambos':temSis?'sistema':'servico',qtdServicos:nServ?extensoNumero(nServ):'',tabelaServicos:ds.map(d=>d.tabelaServicos).filter(Boolean).join('\n'),listaServicos:ds.map(d=>d.listaServicos).filter(Boolean).join('; '),valorServicosUnico:unico?brl(unico):'',
+    valorMensal:mensal?brl(mensal):'',valorMensalExtenso:mensal?valorEmExtenso(mensal.toFixed(2)):'',meioPagamento:unicos(ds.map(d=>d.meioPagamento)).join(' / '),condicoes:porProposta('condicoes','; '),
+    prazo:(()=>{const n=Math.max(...lista.map(p=>Number(p.prazoMeses)||12));return `${n} (${inteiroExtenso(n)}) meses`})(),
+    aceite:porProposta('aceite'),aceiteData:unicos(ds.map(d=>d.aceiteData)).join(', '),aceiteRegistro:unicos(ds.map(d=>d.aceiteRegistro)).join(', '),
+    assinaturaContratada:porProposta('assinaturaContratada'),
+    emailContratante:primeiro('emailContratante'),representanteContratante:primeiro('representanteContratante'),cidadeContratante:primeiro('cidadeContratante'),
+    emailContratada:primeiro('emailContratada'),representanteContratada:primeiro('representanteContratada'),cargoContratada:primeiro('cargoContratada'),cidadeContratada:primeiro('cidadeContratada'),
+    observacao:porProposta('observacao','; ')
+  };
+}
+function gerarContratoUnificado(forma){
+  if(!pode('contratos','criar'))return toast('Você não possui permissão para criar contratos.');
+  const lista=propostasSelecionadas();
+  if(lista.length<2)return toast('Marque pelo menos duas propostas aceitas do mesmo cliente para unificar.');
+  if(new Set(lista.map(chaveClienteProposta)).size>1)return toast('Só é possível unificar propostas do mesmo cliente.');
+  const p0=lista[0],cli=clienteProposta(p0),emp=precDados.empresa||{};
+  const rc=parteParaContrato('contratantes',{nome:cli.nome||p0.cliente,doc:cli.documento,telefone:cli.telefone,email:cli.email||p0.emailAceite,endereco:cli.cidade});
+  const rd=emp.razao?parteParaContrato('contratados',{nome:emp.razao,doc:emp.cnpj,telefone:emp.telefone,email:emp.email,endereco:[emp.endereco,emp.cidade].filter(Boolean).join(' — ')}):null;
+  if(rc?.mudou||rd?.mudou)save();
+
+  const dados=dadosPropostasUnificadas(lista,forma),nums=lista.map(numeroProposta);
+  fecharPropostaModal();
+  novo();
+  propostaEmEdicao={id:p0.id,numero:nums.join(', '),ids:lista.map(p=>p.id)};
+  dadosPropostaEditor=dados;
+  const tipo=dados.tipoProposta==='servico'?(cad.tipos.find(t=>/servi/i.test(t.nome))||cad.tipos.find(t=>/licen|saas|software|sistema/i.test(t.nome))):(cad.tipos.find(t=>/licen|saas|software|sistema/i.test(t.nome))||cad.tipos.find(t=>/servi/i.test(t.nome)));
+  preencher({contratante:rc?.parte.nome||'',contratada:rd?.parte.nome||'',tipo:tipo?.nome||''});
+  if(rc)carregarParte('contratante');
+  if(rd)carregarParte('contratada');
+
+  const sistemas=[...new Set(lista.filter(p=>p.tipo!=='servico').map(p=>sistemaProposta(p).replace(/ \+ serviços$/,'')))];
+  $('nome').value=dados.tipoProposta==='servico'?`Prestação de serviços — ${p0.cliente}`:`Licenciamento SaaS${dados.tipoProposta==='ambos'?' e serviços':''} — ${sistemas.join(' + ')} — ${p0.cliente}`;
+  const prazo=Math.max(...lista.map(p=>Number(p.prazoMeses)||12)),inicio=hojeISO();
+  $('inicio').value=dataBR(inicio);$('fim').value=dataBR(somarMeses(inicio,prazo));
+  const cent=lista.reduce((a,p)=>a+valorContratoProposta(p,forma),0);
+  $('valor').value=moeda((cent/100).toFixed(2));
+  $('parcelas').value=lista.some(p=>formaDaProposta(p,forma)==='parcelado')?'12':'1';
+  const meio=String(lista.map(p=>p.meioPagamento).find(Boolean)||''),opcoes=[...$('tipoPagamento').options].map(o=>o.value);
+  $('tipoPagamento').value=opcoes.find(o=>o&&o.toLowerCase()===meio.toLowerCase())||opcoes.find(o=>o&&meio&&meio.toLowerCase().includes(o.toLowerCase()))||(meio?'Outro':'');
+  const partes=[];
+  if(sistemas.length){const mods=lista.flatMap(p=>modulosProposta(p).map(m=>m.nome)),host=lista.some(p=>p.hospedagem?.valor);partes.push(`licenciamento de uso, na modalidade SaaS (software como serviço), ${sistemas.length>1?'dos sistemas':'do sistema'} ${sistemas.join(', ')}, pelo prazo de ${prazo} meses${mods.length?`, contemplando os seguintes módulos: ${mods.join('; ')}`:''}${host?', incluindo hospedagem':''}`)}
+  const servs=lista.flatMap(p=>servicosPrec(p).map(x=>x.nome));
+  if(servs.length)partes.push(`prestação dos seguintes serviços: ${servs.join('; ')}`);
+  const refs=lista.map(p=>`nº ${numeroProposta(p)} de ${dataBR(p.data)}${p.aceite?` (aceita eletronicamente por ${p.aceite.nome} em ${new Date(p.aceite.dataHora).toLocaleString('pt-BR')})`:''}`).join('; ');
+  const obj=partes.join(' e ');
+  $('objeto').value=`${obj.charAt(0).toUpperCase()+obj.slice(1)}, conforme as Propostas Comerciais ${refs}, unificadas neste instrumento.${forma==='avista'?' Pagamento à vista com 10% de desconto nas propostas que oferecem essa opção.':''}${lista.filter(p=>p.condicao).map(p=>` Observação da proposta nº ${numeroProposta(p)}: ${p.condicao}`).join('')}`;
+  if(emp.cidade&&!$('foro').value)$('foro').value='Comarca de '+emp.cidade;
+  montarClausulasContrato();
+  atualizarPagamento();
+  montarSignatarios([{papel:'Contratante',nome:rc?.parte.nome||'',email:rc?.parte.email||''},{papel:'Contratada',nome:emp.representante||rd?.parte.nome||'',email:emp.email||rd?.parte.email||''}]);
+  preencherDestinoRevisao(null);
+  $('editorTitulo').textContent=`Novo Contrato — Propostas nº ${nums.join(', ')}`;
+  propSelecionadas.clear();
+  toast(`Contrato preenchido com ${lista.length} propostas unificadas (${nums.join(', ')}). Confira os dados e clique em "Salvar Contrato".`+(rc?.nova?' O cliente foi cadastrado em Contratantes.':''));
+}
+function renderBarraUnificar(){
+  const bar=$('propBarraUnificar');if(!bar)return;
+  const lista=propostasSelecionadas();
+  if(!lista.length){bar.style.display='none';bar.innerHTML='';return}
+  const ambas=lista.some(p=>{const c=condicoesPropostaPrec(p);return c.ambas&&recorrentePrec(p)});
+  const total=lista.reduce((a,p)=>a+valorContratoProposta(p,'parcelado'),0)/100,mensal=lista.reduce((a,p)=>a+mensalPropostaPrec(p),0);
+  const btn='inline-flex items-center justify-center whitespace-nowrap font-bold px-4 py-2 rounded-xl text-sm';
+  const ok=lista.length>=2;
+  bar.style.display='';
+  bar.innerHTML=`<div class="text-sm text-blue-900"><b>${lista.length} proposta(s) selecionada(s)</b> · ${esc(lista[0].cliente)}<div class="text-xs text-blue-700 mt-0.5">${esc(lista.map(numeroProposta).join(', '))}${mensal?` · mensalidade somada ${brl(mensal)}/mês`:''} · valor do contrato ${brl(total)}${ok?'':' · marque pelo menos mais uma para unificar'}</div></div>
+    <div class="flex flex-wrap gap-2"><button type="button" id="propLimparSel" class="${btn} bg-white hover:bg-slate-50 text-slate-700 border border-slate-300">Limpar seleção</button>
+    ${ambas?`<button type="button" class="prop-unificar ${btn} bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed" data-forma="parcelado" ${ok?'':'disabled'}>Unificar em um contrato — 12 parcelas</button><button type="button" class="prop-unificar ${btn} bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50 disabled:cursor-not-allowed" data-forma="avista" ${ok?'':'disabled'}>Unificar — à vista</button>`
+      :`<button type="button" class="prop-unificar ${btn} bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed" data-forma="parcelado" ${ok?'':'disabled'}>Unificar em um contrato</button>`}</div>`;
+}
+
 $('propConectar').addEventListener('click',precConectar);
 $('propSenha').addEventListener('keydown',e=>{if(e.key==='Enter')precConectar()});
 $('propBusca').addEventListener('input',renderPropostas);
@@ -3913,6 +4021,18 @@ document.addEventListener('click',e=>{
   b=e.target.closest('.prop-fechar');if(b){fecharPropostaModal();return}
   b=e.target.closest('.prop-gerar');if(b){gerarContratoDaProposta(b.dataset.id,b.dataset.forma);return}
   b=e.target.closest('.prop-abrir-contrato');if(b){fecharPropostaModal();editar(b.dataset.id);return}
+  b=e.target.closest('.prop-unificar');if(b){gerarContratoUnificado(b.dataset.forma);return}
+  b=e.target.closest('#propLimparSel');if(b){propSelecionadas.clear();renderPropostas();return}
+});
+document.addEventListener('change',e=>{
+  const cb=e.target.closest('.prop-sel');if(!cb)return;
+  const p=precDados?.propostas.find(x=>x.id===cb.dataset.id);if(!p)return;
+  if(cb.checked){
+    const outra=propostasSelecionadas()[0];
+    if(outra&&chaveClienteProposta(outra)!==chaveClienteProposta(p)){cb.checked=false;return toast('Só é possível unificar propostas do mesmo cliente. Limpe a seleção para escolher outro cliente.')}
+    propSelecionadas.add(p.id);
+  }else propSelecionadas.delete(p.id);
+  renderPropostas();
 });
 /* =================== FIM PROPOSTAS COMERCIAIS =================== */
 
