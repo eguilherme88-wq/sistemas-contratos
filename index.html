@@ -1038,7 +1038,7 @@
             <div class="flex gap-2"><button type="button" id="aditPuxarProposta" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-3 rounded-xl text-sm whitespace-nowrap">Puxar proposta</button>
               <button type="button" id="aditPuxarAvista" class="hidden bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold px-4 py-3 rounded-xl text-sm whitespace-nowrap">Puxar — à vista</button></div>
           </div>
-          <p class="text-xs text-emerald-900" id="aditPropostaInfo">Ao escolher a proposta, preenche a justificativa (com os módulos e o número da proposta), o novo valor, o complemento do objeto e uma cláusula com o preço a partir da proposta. Confira antes de salvar.</p>
+          <p class="text-xs text-emerald-900" id="aditPropostaInfo">Ao escolher a proposta, preenche a justificativa (com os módulos e o número da proposta), o complemento do objeto e uma cláusula com o preço a partir da proposta. Confira antes de salvar.</p>
           <input type="hidden" id="aditPropostaId">
         </div>
 
@@ -2560,7 +2560,7 @@ async function gerarPdfAditivo(contrato,aditivo){
   }
   r.tituloClausula('CLÁUSULA PRIMEIRA – DAS ALTERAÇÕES');
   const alteracoes=[];
-  if(aditivo.novoObjeto)alteracoes.push(`O objeto contratual passa a contar também com: ${aditivo.novoObjeto}.`);
+  if(aditivo.novoObjeto)alteracoes.push(`O objeto contratual passa a contar também com: ${String(aditivo.novoObjeto).replace(/[.\s]+$/,'')}.`);
   if(aditivo.novoValor)alteracoes.push(`O valor do contrato, antes ${contrato.valor||'não informado'}, passa a ser ${aditivo.novoValor}.`);
   if(aditivo.novaVigenciaFim)alteracoes.push(`O término da vigência, antes previsto para ${dataBR(contrato.fim)||'data não informada'}, passa a ser ${dataBR(aditivo.novaVigenciaFim)}.`);
   if(!alteracoes.length)alteracoes.push('As alterações estão descritas nas cláusulas seguintes.');
@@ -2602,16 +2602,14 @@ function puxarPropostaAditivo(forma){
   const p=precDados?.propostas?.find(x=>x.id===$('aditPropostaSel').value);if(!p)return toast('Selecione uma proposta aceita.');
   const cond=condicoesPropostaPrec(p),fp=formaDaProposta(p,forma),num=numeroProposta(p),mods=modulosProposta(p),servs=servicosPrec(p);
   const mensal=mensalPropostaPrec(p),unico=unicoPrec(p),aceite=p.aceite?`, aceita eletronicamente por ${p.aceite.nome} em ${new Date(p.aceite.dataHora).toLocaleString('pt-BR')}`:'';
-  const atual=Number(String(c.valor||'').replace(/[^\d,]/g,'').replace(',','.'))||0;
-  const acresc=valorContratoProposta(p,forma)/100;
   const itensJust=[mods.length?`${mods.length>1?'módulos':'módulo'} ${mods.map(m=>m.nome).join(', ')}`:'',servs.length?`${servs.length>1?'serviços':'serviço'} ${servs.map(x=>x.nome).join(', ')}`:''].filter(Boolean).join(' e ');
   $('aditJustificativa').value=`Considerando a Proposta Comercial nº ${num}${itensJust?` (${itensJust})`:''}, de ${dataBR(p.data)}${aceite}, as PARTES resolvem incluir no Contrato nº ${c.numero} ${itensJust?(mods.length?'o'+(mods.length+servs.length>1?'s':'')+' ':'o'+(servs.length>1?'s':'')+' ')+itensJust:'os itens nela descritos'}, nas condições a seguir.`;
   const itens=[];
-  if(mods.length)itens.push(`dos módulos ${mods.map(m=>m.nome).join('; ')}${p.tipo!=='servico'?' do sistema '+sistemaProposta(p).replace(/ \+ serviços$/,''):''}`);
+  if(mods.length)itens.push(`${mods.length>1?'dos módulos':'do módulo'} ${mods.map(m=>m.nome).join('; ')}${p.tipo!=='servico'?' do sistema '+sistemaProposta(p).replace(/ \+ serviços$/,''):''}`);
   if(p.hospedagem?.valor)itens.push('da hospedagem');
-  if(servs.length)itens.push(`dos serviços ${servs.map(x=>{const q=Number(x.qtd)||0;return x.nome+(q?` (${q.toLocaleString('pt-BR')}${x.unidade?' '+x.unidade:''})`:'')}).join('; ')}`);
+  if(servs.length)itens.push(`${servs.length>1?'dos serviços':'do serviço'} ${servs.map(x=>{const q=Number(x.qtd)||0;return x.nome+(q?` (${q.toLocaleString('pt-BR')}${x.unidade?' '+x.unidade:''})`:'')}).join('; ')}`);
   $('aditNovoObjeto').value=`Inclusão no objeto deste Contrato ${itens.join(', ')||'dos itens da proposta'}, conforme Proposta Comercial nº ${num}.`;
-  $('aditNovoValor').value=moeda((atual+acresc).toFixed(2));
+  $('aditNovoValor').value=''; // o valor total do contrato não é alterado pelo aditivo; o acréscimo fica na cláusula
   const cl=[];
   if(mensal&&fp==='parcelado')cl.push(`Em razão da inclusão prevista neste Termo Aditivo, a mensalidade do Contrato fica acrescida de ${brl(cond.parcela||mensal)} (${valorEmExtenso((cond.parcela||mensal).toFixed(2))}) por mês, a partir da data de assinatura deste Termo Aditivo, com os mesmos vencimento e forma de pagamento já ajustados no Contrato.`);
   if(mensal&&fp==='avista')cl.push(`Em razão da inclusão prevista neste Termo Aditivo, a CONTRATANTE pagará à CONTRATADA o valor de ${brl(cond.avistaValor)} (${valorEmExtenso(Number(cond.avistaValor).toFixed(2))}), à vista, referente ao período de ${Number(p.prazoMeses)||12} meses, com desconto conforme a Proposta Comercial nº ${num}.`);
@@ -2620,7 +2618,7 @@ function puxarPropostaAditivo(forma){
   const existentes=lerClausulasAditivo().filter(t=>!/Proposta Comercial nº|Termo Aditivo, a mensalidade|incluídos por este Termo Aditivo/.test(t));
   montarClausulasAditivo([...cl,...existentes]);
   $('aditPropostaId').value=p.id;
-  $('aditPropostaInfo').textContent=`Proposta ${num} puxada. Novo valor = ${c.valor||'R$ 0,00'} + ${brl(acresc)}. Confira e salve o aditivo.`;
+  $('aditPropostaInfo').textContent=`Proposta ${num} puxada. O acréscimo de valor está na cláusula adicional. Confira e salve o aditivo.`;
   toast(`Proposta ${num} puxada para o aditivo. Confira os campos e clique em salvar.`);
 }
 function proximoNumeroAditivo(c){return `${c.numero}-ADT-${String((c.aditivos?.length||0)+1).padStart(2,'0')}`}
@@ -2736,7 +2734,7 @@ function visualizarAditivo(id){
   const c=contratos.find(x=>x.id===contratoAditivoAtual);if(!c)return;
   const a=(c.aditivos||[]).find(x=>x.id===id);if(!a)return;
   const alteracoes=[];
-  if(a.novoObjeto)alteracoes.push(`O objeto contratual passa a contar também com: ${esc(a.novoObjeto)}.`);
+  if(a.novoObjeto)alteracoes.push(`O objeto contratual passa a contar também com: ${esc(String(a.novoObjeto).replace(/[.\s]+$/,''))}.`);
   if(a.novoValor)alteracoes.push(`O valor do contrato passa de ${esc(c.valor?moeda(c.valor):'não informado')} para ${esc(a.novoValor)}.`);
   if(a.novaVigenciaFim)alteracoes.push(`O término da vigência, antes previsto para ${esc(dataBR(c.fim)||'data não informada')}, passa a ser ${esc(dataBR(a.novaVigenciaFim))}.`);
   if(!alteracoes.length)alteracoes.push('As alterações estão descritas nas cláusulas seguintes.');
