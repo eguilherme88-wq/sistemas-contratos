@@ -506,6 +506,9 @@
           <button data-page="modelo" data-perm="modelo" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/60 hover:text-white transition-all">
             <span class="w-5 text-center"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h11"/><circle cx="18" cy="18" r="2"/></svg></span><em>Modelo Padrão</em>
           </button>
+          <button data-page="modelo" data-modelo="servico" data-perm="modelo" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/60 hover:text-white transition-all">
+            <span class="w-5 text-center"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg></span><em>Modelo de Serviços</em>
+          </button>
           <button data-page="modelosEmpresa" data-perm="modelo" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:bg-slate-800/60 hover:text-white transition-all">
             <span class="w-5 text-center"><svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01"/></svg></span><em>Modelos por Empresa</em>
           </button>
@@ -1505,10 +1508,13 @@ let espelho={},espelhoModelo='',espelhoModelosEmpresa={};
 // Modelos de cláusulas por empresa (contratante): { [idContratante]: {contratanteId, empresa, itens, atualizadoEm, atualizadoPor, origem} }
 // Cada um fica em config/modeloEmpresa-<id> (assim não é preciso mudar as regras do Firestore).
 let modelosEmpresa={};
+// Modelo de Serviços: usado nos contratos de prestação de serviços (propostas só de serviços ou tipo de contrato de serviços). Fica em config/modeloServico.
+let modeloServico=[{"titulo":"QUALIFICAÇÃO DAS PARTES","texto":"","subclausulas":[{"texto":"CONTRATADA: [CONTRATADA], pessoa jurídica de direito privado, inscrita no CNPJ sob o nº [DOC_CONTRATADA], com sede em [ENDERECO_CONTRATADA], endereço eletrônico [EMAIL_CONTRATADA], telefone [TELEFONE_CONTRATADA], neste ato representada por [REPRESENTANTE_CONTRATADA], [CARGO_REPRESENTANTE_CONTRATADA], inscrito(a) no CPF sob o nº [CPF_REPRESENTANTE_CONTRATADA], doravante denominada simplesmente CONTRATADA.","itens":[]},{"texto":"CONTRATANTE: [CONTRATANTE], pessoa jurídica de direito privado, inscrita no CNPJ sob o nº [DOC_CONTRATANTE], com sede em [ENDERECO_CONTRATANTE], endereço eletrônico [EMAIL_CONTRATANTE], telefone [TELEFONE_CONTRATANTE], neste ato representada por [REPRESENTANTE_CONTRATANTE], [CARGO_REPRESENTANTE_CONTRATANTE], inscrito(a) no CPF sob o nº [CPF_REPRESENTANTE_CONTRATANTE], doravante denominada simplesmente CONTRATANTE.","itens":[]},{"texto":"As partes acima qualificadas, doravante denominadas em conjunto PARTES e individualmente PARTE, têm entre si justo e contratado o presente Contrato de Prestação de Serviços (\"Contrato\"), que se regerá pelas cláusulas seguintes e, no que for omisso, pelos artigos 593 a 609 do Código Civil Brasileiro e pela Lei nº 13.709/2018 (LGPD).","itens":[]}]},{"titulo":"CLÁUSULA PRIMEIRA – DO OBJETO","texto":"","subclausulas":[{"texto":"O presente Contrato tem por objeto a prestação, pela CONTRATADA à CONTRATANTE, de serviços de [TIPO_DE_SERVICO], compreendendo: [OBJETO].","itens":[]},{"texto":"Os serviços serão prestados [LOCAL_DE_EXECUCAO], podendo ser realizados de forma presencial ou remota, conforme a natureza de cada atividade e o ajustado entre as PARTES.","itens":[]},{"texto":"Não estão incluídos no objeto deste Contrato, salvo ajuste por escrito entre as PARTES: (a) atividades não descritas na subcláusula 1.1; (b) aquisição de equipamentos, softwares ou licenças; (c) despesas de terceiros, taxas e emolumentos; e (d) serviços que dependam de habilitação profissional diversa da declarada pela CONTRATADA.","itens":[]},{"texto":"Serviços adicionais ou alteração do escopo deverão ser formalizados por termo aditivo ou por nova proposta comercial aceita pelas PARTES, com o correspondente ajuste de valor e de prazo.","itens":[]}]},{"titulo":"CLÁUSULA SEGUNDA – DA EXECUÇÃO DOS SERVIÇOS","texto":"","subclausulas":[{"texto":"A CONTRATADA executará os serviços com autonomia técnica, utilizando profissionais qualificados de sua escolha, observando as normas técnicas e a legislação aplicáveis à atividade.","itens":[]},{"texto":"As datas, os horários e a forma de realização das atividades (visitas, reuniões, sessões de treinamento, inspeções ou levantamentos) serão definidos em comum acordo entre as PARTES, com antecedência mínima de 2 (dois) dias úteis.","itens":[]},{"texto":"Conforme o tipo de serviço contratado, a execução observará ainda o seguinte:","itens":["Auditoria e consultoria: a CONTRATADA atuará com independência e imparcialidade, e suas conclusões refletirão as informações e os documentos disponibilizados pela CONTRATANTE até a data do trabalho;","Acompanhamento de implantação de sistemas: a CONTRATADA orientará e acompanhará as etapas acordadas, cabendo à CONTRATANTE as decisões de configuração, a validação das etapas e a disponibilização de pessoal e infraestrutura;","Treinamentos: o conteúdo, a carga horária, o número de participantes e a modalidade (presencial ou on-line) serão os indicados no objeto deste Contrato, e a CONTRATADA poderá emitir lista de presença e certificado aos participantes;","Emissão de laudos e pareceres: o documento será elaborado com base nas vistorias, nos ensaios e nos documentos analisados, será assinado pelo profissional responsável e, quando exigido pela legislação, acompanhado da respectiva anotação de responsabilidade técnica."]},{"texto":"O descumprimento de prazos causado por falta de informações, documentos, acesso ou pessoal da CONTRATANTE prorrogará automaticamente os prazos da CONTRATADA pelo mesmo período, sem qualquer penalidade.","itens":[]}]},{"titulo":"CLÁUSULA TERCEIRA – DAS ENTREGAS E DO ACEITE","texto":"","subclausulas":[{"texto":"Ao final de cada serviço ou etapa, a CONTRATADA entregará à CONTRATANTE, conforme o caso, relatório, laudo, parecer, ata, lista de presença ou outro documento que comprove a execução.","itens":[]},{"texto":"A CONTRATANTE terá o prazo de 5 (cinco) dias úteis, contados do recebimento, para aprovar a entrega ou apontar, por escrito e de forma fundamentada, as correções necessárias.","itens":[]},{"texto":"Decorrido o prazo da subcláusula 3.2 sem manifestação da CONTRATANTE, a entrega será considerada aceita.","itens":[]},{"texto":"As correções apontadas dentro do escopo contratado serão feitas pela CONTRATADA sem custo adicional, em prazo razoável ajustado entre as PARTES.","itens":[]}]},{"titulo":"CLÁUSULA QUARTA – DO PREÇO E DAS CONDIÇÕES DE PAGAMENTO","texto":"","subclausulas":[{"texto":"Pela prestação dos serviços objeto deste Contrato, a CONTRATANTE pagará à CONTRATADA o valor total de [VALOR] ([VALOR_EXTENSO]).","itens":[]},{"texto":"O pagamento será feito em [PAGAMENTO], para [DADOS_PARA_PAGAMENTO] de titularidade da CONTRATADA, com vencimento em [DIA_VENCIMENTO].","itens":[]},{"texto":"A CONTRATADA emitirá a nota fiscal correspondente a cada pagamento e a enviará ao endereço eletrônico da CONTRATANTE indicado neste Contrato. O comprovante de pagamento servirá como recibo de quitação.","itens":[]},{"texto":"Os valores ajustados incluem todos os tributos incidentes sobre os serviços, ressalvadas as retenções legalmente obrigatórias, cuja responsabilidade caberá à parte designada pela legislação.","itens":[]},{"texto":"Despesas de deslocamento, hospedagem e alimentação para serviços realizados fora do município da sede da CONTRATADA serão reembolsadas pela CONTRATANTE, desde que previamente autorizadas por escrito e comprovadas, salvo se já incluídas no valor do item 4.1.","itens":[]},{"texto":"O atraso no pagamento sujeitará a CONTRATANTE a multa moratória de 2% (dois por cento) sobre o valor devido, juros de mora de 1% (um por cento) ao mês, calculados pro rata die, e correção monetária pelo IPCA/IBGE, além de autorizar a CONTRATADA a suspender os serviços até a regularização, mediante aviso prévio de 5 (cinco) dias.","itens":[]}]},{"titulo":"CLÁUSULA QUINTA – DAS OBRIGAÇÕES DA CONTRATADA","texto":"","subclausulas":[{"texto":"São obrigações da CONTRATADA:","itens":["executar os serviços com zelo, diligência e boa técnica, nos prazos acordados;","designar profissionais habilitados e qualificados para cada atividade;","informar à CONTRATANTE, por escrito, qualquer fato que possa comprometer a execução dos serviços ou os prazos;","entregar os documentos previstos na Cláusula Terceira;","responder pelos encargos trabalhistas, previdenciários e fiscais de seus profissionais."]}]},{"titulo":"CLÁUSULA SEXTA – DAS OBRIGAÇÕES DA CONTRATANTE","texto":"","subclausulas":[{"texto":"São obrigações da CONTRATANTE:","itens":["efetuar os pagamentos nos prazos e nas condições deste Contrato;","fornecer, em tempo hábil, as informações, os documentos e os acessos necessários à execução dos serviços, responsabilizando-se pela sua veracidade;","disponibilizar local, equipamentos, conexão à internet e pessoal necessários quando os serviços forem realizados em suas dependências;","indicar um responsável para acompanhar os serviços e validar as entregas;","garantir a participação dos colaboradores convocados para treinamentos, reuniões e etapas de implantação."]}]},{"titulo":"CLÁUSULA SÉTIMA – DA RESPONSABILIDADE","texto":"","subclausulas":[{"texto":"As obrigações da CONTRATADA são de meio, e não de resultado, salvo quanto à entrega dos documentos previstos neste Contrato.","itens":[]},{"texto":"A CONTRATADA não responde por decisões tomadas pela CONTRATANTE com base nos relatórios, laudos ou orientações, nem por falhas decorrentes de informações incorretas ou incompletas fornecidas pela CONTRATANTE.","itens":[]},{"texto":"A responsabilidade total da CONTRATADA por danos diretos comprovadamente causados na execução deste Contrato fica limitada ao valor total previsto no item 4.1, excluídos lucros cessantes e danos indiretos, salvo nos casos de dolo ou culpa grave.","itens":[]},{"texto":"Este Contrato não gera vínculo empregatício, societário ou de subordinação entre as PARTES ou entre a CONTRATANTE e os profissionais da CONTRATADA.","itens":[]}]},{"titulo":"CLÁUSULA OITAVA – DA CONFIDENCIALIDADE E DA PROPRIEDADE DOS DOCUMENTOS","texto":"","subclausulas":[{"texto":"As PARTES manterão sigilo sobre todas as informações, documentos e dados a que tiverem acesso em razão deste Contrato, durante a sua vigência e por 5 (cinco) anos após o seu término, salvo autorização por escrito da outra PARTE ou determinação legal ou judicial.","itens":[]},{"texto":"Os relatórios, laudos e demais documentos entregues pertencem à CONTRATANTE, que poderá utilizá-los para seus fins internos. As metodologias, os materiais didáticos, os modelos e as ferramentas da CONTRATADA continuam de sua titularidade e não poderão ser reproduzidos ou repassados a terceiros sem autorização.","itens":[]}]},{"titulo":"CLÁUSULA NONA – DA PROTEÇÃO DE DADOS PESSOAIS","texto":"","subclausulas":[{"texto":"Quando a execução dos serviços envolver o tratamento de dados pessoais, a CONTRATADA atuará como operadora, tratando-os apenas conforme as instruções da CONTRATANTE e para as finalidades deste Contrato, nos termos da Lei nº 13.709/2018 (LGPD).","itens":[]},{"texto":"A CONTRATADA adotará medidas de segurança adequadas para proteger os dados pessoais, comunicará à CONTRATANTE qualquer incidente de segurança em até 2 (dois) dias úteis da sua ciência e, ao término do Contrato, devolverá ou eliminará os dados, ressalvada a guarda exigida por lei.","itens":[]}]},{"titulo":"CLÁUSULA DÉCIMA – DA VIGÊNCIA","texto":"","subclausulas":[{"texto":"Este Contrato vigorará de [INICIO] a [FIM], podendo ser prorrogado por termo aditivo assinado pelas PARTES.","itens":[]},{"texto":"Os serviços em andamento na data do término serão concluídos nas mesmas condições deste Contrato, salvo acordo diverso entre as PARTES.","itens":[]}]},{"titulo":"CLÁUSULA DÉCIMA PRIMEIRA – DA RESCISÃO","texto":"","subclausulas":[{"texto":"Qualquer das PARTES poderá rescindir este Contrato, sem justa causa, mediante aviso prévio por escrito de 30 (trinta) dias.","itens":[]},{"texto":"O Contrato poderá ser rescindido de imediato, por notificação, em caso de descumprimento de qualquer cláusula não sanado em 10 (dez) dias do recebimento da notificação, ou de falência, recuperação judicial ou insolvência da outra PARTE.","itens":[]},{"texto":"Em qualquer hipótese de rescisão, a CONTRATANTE pagará os serviços já executados e as despesas autorizadas já realizadas até a data do término, proporcionalmente ao valor do item 4.1.","itens":[]},{"texto":"A PARTE que der causa à rescisão por descumprimento pagará à outra multa não compensatória de 10% (dez por cento) do valor total do Contrato, sem prejuízo da indenização por perdas e danos comprovados.","itens":[]}]},{"titulo":"CLÁUSULA DÉCIMA SEGUNDA – DAS DISPOSIÇÕES GERAIS","texto":"","subclausulas":[{"texto":"As comunicações entre as PARTES serão feitas por escrito, preferencialmente pelos endereços eletrônicos indicados na qualificação.","itens":[]},{"texto":"A tolerância de uma PARTE quanto ao descumprimento de qualquer obrigação pela outra não importará em renúncia ou novação.","itens":[]},{"texto":"Este Contrato não poderá ser cedido ou transferido sem a concordância por escrito da outra PARTE.","itens":[]},{"texto":"As PARTES reconhecem a validade da assinatura deste Contrato por meio eletrônico, nos termos da Medida Provisória nº 2.200-2/2001 e da Lei nº 14.063/2020.","itens":[]}]},{"titulo":"CLÁUSULA DÉCIMA TERCEIRA – DO FORO","texto":"","subclausulas":[{"texto":"Fica eleito o foro da [FORO] para dirimir quaisquer controvérsias decorrentes deste Contrato, com renúncia a qualquer outro, por mais privilegiado que seja.","itens":[]}]}];
+let espelhoModeloServico='';
 const PREFIXO_MODELO_EMPRESA='modeloEmpresa-';
 const docModeloEmpresa=id=>PREFIXO_MODELO_EMPRESA+String(id).replace(/[\/]/g,'_');
 function fotoModelosEmpresa(){return Object.fromEntries(Object.entries(modelosEmpresa).map(([k,v])=>[k,JSON.stringify(v)]))}
-function tirarFoto(){espelho=docsAtuais();espelhoModelo=JSON.stringify(modelo);espelhoModelosEmpresa=fotoModelosEmpresa()}
+function tirarFoto(){espelho=docsAtuais();espelhoModelo=JSON.stringify(modelo);espelhoModeloServico=JSON.stringify(modeloServico);espelhoModelosEmpresa=fotoModelosEmpresa()}
 function msgErro(e){return traduzErro(e)}
 function traduzErro(e){
   const c=String(e?.code||''),m=String(e?.message||e||'Erro desconhecido');
@@ -1535,11 +1541,13 @@ async function sincronizar(){
   }
   const jm=JSON.stringify(modelo);
   if(jm!==espelhoModelo)ops.push(b=>b.set(fdb.collection('config').doc('modelo'),{itens:JSON.parse(jm)}));
+  const jms=JSON.stringify(modeloServico);
+  if(jms!==espelhoModeloServico)ops.push(b=>b.set(fdb.collection('config').doc('modeloServico'),{itens:JSON.parse(jms)}));
   const me=fotoModelosEmpresa();
   Object.entries(me).forEach(([id,json])=>{if(espelhoModelosEmpresa[id]!==json)ops.push(b=>b.set(fdb.collection('config').doc(docModeloEmpresa(id)),JSON.parse(json)))});
   Object.keys(espelhoModelosEmpresa).forEach(id=>{if(!(id in me))ops.push(b=>b.delete(fdb.collection('config').doc(docModeloEmpresa(id))))});
   if(ops.length)await gravarEmLotes(ops);
-  espelho=novoEspelho;espelhoModelo=jm;espelhoModelosEmpresa=me;
+  espelho=novoEspelho;espelhoModelo=jm;espelhoModeloServico=jms;espelhoModelosEmpresa=me;
 }
 let filaSync=Promise.resolve();
 function sincronizarFila(){const p=filaSync.catch(()=>{}).then(sincronizar);filaSync=p;return p}
@@ -1557,6 +1565,7 @@ async function carregarDados(){
   configAutentique=conf.autentique||null;
   try{if(configAutentique?.endpoint){localStorage.setItem('autentiqueEndpoint',configAutentique.endpoint);if(configAutentique.chave)localStorage.setItem('autentiqueChave',configAutentique.chave)}}catch(e){}
   if(Array.isArray(conf.modelo?.itens)&&conf.modelo.itens.length)modelo=conf.modelo.itens;
+  if(Array.isArray(conf.modeloServico?.itens)&&conf.modeloServico.itens.length)modeloServico=conf.modeloServico.itens;
   modelosEmpresa={};
   Object.entries(conf).forEach(([id,d])=>{if(id.startsWith(PREFIXO_MODELO_EMPRESA)&&d?.contratanteId!=null&&Array.isArray(d.itens))modelosEmpresa[String(d.contratanteId)]=d});
   logoRelatorioMemoria=conf.logo?.valor||'';
@@ -1567,6 +1576,7 @@ async function carregarDados(){
   if(typeof aplicarLogoSistema==='function')aplicarLogoSistema();
   tirarFoto();
   if(!conf.modelo)espelhoModelo=''; // modelo padrão ainda não gravado no banco
+  if(!conf.modeloServico)espelhoModeloServico=''; // modelo de serviços será gravado no próximo salvamento
   if(!lt.length)cad.tipos=tiposPadrao; // tipos padrão serão gravados no próximo salvamento
 }
 let advogadoJuridico=null;
@@ -1843,6 +1853,7 @@ function abrir(id){
   $(id).style.display='block';
   setTimeout(()=>$(id).classList.add('active'),10);
   document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('bg-slate-800',x.dataset.page===id));
+  if(id==='modelo')marcarMenuModelo();
   if(id==='dashboard'||id==='contratos')render();
   if(id==='usuarios'){renderUsuarios();if(atual?.perfil==='admin')carregarSenhas().then(renderUsuarios)}
   if(id==='externos')renderExternos();
@@ -1891,16 +1902,29 @@ function clausulaEditorHtml(x={titulo:'CLÁUSULA NOVA',texto:''}){return `
     </div>`}
 function renderEditorClausulas(raiz,lista){raiz.innerHTML=(lista||[]).map(clausulaEditorHtml).join('');renumerarModelo(raiz)}
 function editorClausulasValido(raiz){return ![...raiz.querySelectorAll('.model-clause')].some(cl=>!cl.querySelector('.model-sub'))}
-let empresaModeloTela=''; // '' = Modelo Padrão (todas as empresas); senão, id do contratante
+let empresaModeloTela=''; // '' = Modelo Padrão (todas as empresas); '__servico__' = Modelo de Serviços; senão, id do contratante
+const MODELO_SERVICO_TELA='__servico__';
+const telaServico=()=>empresaModeloTela===MODELO_SERVICO_TELA;
 function opcoesEmpresaModelo(){
   const sel=$('modeloEmpresaSel');if(!sel)return;
   const lista=[...(cad.contratantes||[])].sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
-  if(empresaModeloTela&&!lista.some(c=>String(c.id)===empresaModeloTela))empresaModeloTela='';
-  sel.innerHTML='<option value="">Todas as empresas — Modelo Padrão</option>'+lista.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}${modelosEmpresa[String(c.id)]?' ★ modelo próprio':''}</option>`).join('');
+  if(empresaModeloTela&&!telaServico()&&!lista.some(c=>String(c.id)===empresaModeloTela))empresaModeloTela='';
+  sel.innerHTML='<option value="">Todas as empresas — Modelo Padrão</option><option value="__servico__">Prestação de serviços — Modelo de Serviços</option>'+lista.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}${modelosEmpresa[String(c.id)]?' ★ modelo próprio':''}</option>`).join('');
   sel.value=empresaModeloTela;
 }
+function marcarMenuModelo(){const ab=$('modelo')?.style.display!=='none';document.querySelectorAll('[data-page="modelo"]').forEach(x=>x.classList.toggle('bg-slate-800',ab&&((x.dataset.modelo==='servico')===telaServico())))}
 function renderModelo(){
   opcoesEmpresaModelo();
+  marcarMenuModelo();
+  if(telaServico()){
+    renderEditorClausulas($('modeloClausulas'),modeloServico);
+    if($('modeloTitulo'))$('modeloTitulo').textContent='Modelo de Serviços';
+    if($('modelo')?.style.display!=='none'&&$('topbarTitulo'))$('topbarTitulo').textContent='Modelo de Serviços';
+    if($('salvarModelo'))$('salvarModelo').textContent='Salvar Modelo de Serviços';
+    if($('modeloEmpresaInfo'))$('modeloEmpresaInfo').textContent='Usado nos contratos de prestação de serviços: propostas comerciais só de serviços e contratos com tipo de serviço (sem licenciamento). O [TIPO_DE_SERVICO] vem dos serviços da proposta.';
+    return;
+  }
+  if($('modelo')?.style.display!=='none'&&$('topbarTitulo'))$('topbarTitulo').textContent='Modelo Padrão';
   const m=empresaModeloTela?modelosEmpresa[empresaModeloTela]:null;
   const nome=empresaModeloTela?(cad.contratantes||[]).find(c=>String(c.id)===empresaModeloTela)?.nome||'':'';
   renderEditorClausulas($('modeloClausulas'),m?m.itens:modelo);
@@ -1909,7 +1933,7 @@ function renderModelo(){
   if($('modeloEmpresaInfo'))$('modeloEmpresaInfo').textContent=!empresaModeloTela?'Vale para todas as empresas que não têm modelo próprio.':m?'Esta empresa já tem modelo próprio. Ao salvar, ele é atualizado.':'Esta empresa ainda usa o Modelo Padrão. O texto abaixo é uma cópia dele; ao salvar, vira o modelo próprio da empresa.';
 }
 function modeloTelaAlterado(){
-  const base=empresaModeloTela?(modelosEmpresa[empresaModeloTela]?.itens||modelo):modelo;
+  const base=telaServico()?modeloServico:empresaModeloTela?(modelosEmpresa[empresaModeloTela]?.itens||modelo):modelo;
   return JSON.stringify(lerModeloDaTela($('modeloClausulas')))!==JSON.stringify(lerModeloDaTelaDe(base));
 }
 function salvarModelo(){
@@ -1917,6 +1941,7 @@ function salvarModelo(){
   if(!editorClausulasValido($('modeloClausulas')))return toast('Cada cláusula precisa ter pelo menos uma subcláusula.');
   const itens=lerModeloDaTela($('modeloClausulas'));
   if(!itens.length)return toast('O modelo precisa ter pelo menos uma cláusula.');
+  if(telaServico()){modeloServico=itens;save();toast('Modelo de Serviços atualizado com sucesso.');return}
   if(empresaModeloTela){
     const id=empresaModeloTela,nome=(cad.contratantes||[]).find(c=>String(c.id)===id)?.nome||'';
     modelosEmpresa[id]={...(modelosEmpresa[id]||{origem:'Cadastro manual'}),contratanteId:id,empresa:nome,itens,atualizadoEm:Date.now(),atualizadoPor:atual?.nome||''};
@@ -2020,7 +2045,7 @@ function visualizarModelo(lista=$('modeloClausulas').querySelector('.model-claus
 
 const camposContrato={OBJETO:'objeto',VALOR:'valor',VALOR_TOTAL:'valor',VALOR_POR_EXTENSO:'valorExtenso',VALOR_EXTENSO:'valorExtenso',PAGAMENTO:'pagamento',INICIO:'inicio',FIM:'fim',FORO:'foro',CONTRATANTE:'contratante',CONTRATADA:'contratada',DOC_CONTRATANTE:'docContratante',DOC_CONTRATADA:'docContratada',ENDERECO_CONTRATANTE:'enderecoContratante',ENDERECO_CONTRATADA:'enderecoContratada',TELEFONE_CONTRATANTE:'telefoneContratante',TELEFONE_CONTRATADA:'telefoneContratada',PARCELAS:'parcelas',VALOR_PARCELA:'valorParcela',TIPO_PAGAMENTO:'tipoPagamento',NOME:'nome',NUMERO:'numero'};
 // Campos preenchidos com os dados da proposta comercial (quando o contrato foi gerado a partir de uma proposta)
-const camposProposta={PROPOSTA_NUMERO:'numero',NUMERO_PROPOSTA:'numero',PROPOSTA_DATA:'data',DATA_PROPOSTA:'data',PROPOSTA_ACEITE:'aceite',ACEITE_PROPOSTA:'aceite',ACEITE_DATA:'aceiteData',DATA_ACEITE:'aceiteData',ACEITE_REGISTRO:'aceiteRegistro',ASSINATURA_CONTRATADA:'assinaturaContratada',SISTEMA:'sistema',QTD_MODULOS:'qtdModulos',QUANTIDADE_MODULOS:'qtdModulos',TABELA_MODULOS:'tabelaModulos',TABELA_SERVICOS:'tabelaServicos',SERVICOS:'tabelaServicos',LISTA_SERVICOS:'listaServicos',QTD_SERVICOS:'qtdServicos',VALOR_SERVICOS:'valorServicosUnico',VALOR_SERVICOS_UNICO:'valorServicosUnico',MODULOS:'tabelaModulos',LISTA_MODULOS:'listaModulos',VALOR_MENSAL:'valorMensal',MENSALIDADE:'valorMensal',VALOR_MENSAL_EXTENSO:'valorMensalExtenso',VALOR_MENSAL_POR_EXTENSO:'valorMensalExtenso',MEIO_PAGAMENTO:'meioPagamento',CONDICOES_PAGAMENTO:'condicoes',PRAZO_MESES:'prazo',PRAZO:'prazo',EMAIL_CONTRATANTE:'emailContratante',REPRESENTANTE_CONTRATANTE:'representanteContratante',CIDADE_CONTRATANTE:'cidadeContratante',EMAIL_CONTRATADA:'emailContratada',REPRESENTANTE_CONTRATADA:'representanteContratada',CARGO_REPRESENTANTE_CONTRATADA:'cargoContratada',CIDADE_CONTRATADA:'cidadeContratada',OBSERVACAO_PROPOSTA:'observacao'};
+const camposProposta={PROPOSTA_NUMERO:'numero',NUMERO_PROPOSTA:'numero',PROPOSTA_DATA:'data',DATA_PROPOSTA:'data',PROPOSTA_ACEITE:'aceite',ACEITE_PROPOSTA:'aceite',ACEITE_DATA:'aceiteData',DATA_ACEITE:'aceiteData',ACEITE_REGISTRO:'aceiteRegistro',ASSINATURA_CONTRATADA:'assinaturaContratada',SISTEMA:'sistema',TIPO_DE_SERVICO:'tipoServico',TIPO_SERVICO:'tipoServico',TIPOS_DE_SERVICO:'tipoServico',QTD_MODULOS:'qtdModulos',QUANTIDADE_MODULOS:'qtdModulos',TABELA_MODULOS:'tabelaModulos',TABELA_SERVICOS:'tabelaServicos',SERVICOS:'tabelaServicos',LISTA_SERVICOS:'listaServicos',QTD_SERVICOS:'qtdServicos',VALOR_SERVICOS:'valorServicosUnico',VALOR_SERVICOS_UNICO:'valorServicosUnico',MODULOS:'tabelaModulos',LISTA_MODULOS:'listaModulos',VALOR_MENSAL:'valorMensal',MENSALIDADE:'valorMensal',VALOR_MENSAL_EXTENSO:'valorMensalExtenso',VALOR_MENSAL_POR_EXTENSO:'valorMensalExtenso',MEIO_PAGAMENTO:'meioPagamento',CONDICOES_PAGAMENTO:'condicoes',PRAZO_MESES:'prazo',PRAZO:'prazo',EMAIL_CONTRATANTE:'emailContratante',REPRESENTANTE_CONTRATANTE:'representanteContratante',CIDADE_CONTRATANTE:'cidadeContratante',EMAIL_CONTRATADA:'emailContratada',REPRESENTANTE_CONTRATADA:'representanteContratada',CARGO_REPRESENTANTE_CONTRATADA:'cargoContratada',CIDADE_CONTRATADA:'cidadeContratada',OBSERVACAO_PROPOSTA:'observacao'};
 var dadosPropostaEditor=null;
 function chaveCampo(k){return String(k).slice(1,-1).trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,'')}
 function campoProposta(k){return camposProposta[chaveCampo(k)]||null}
@@ -2801,7 +2826,7 @@ function editar(id){
 const CAMPO_EM_BRANCO='_______________';
 function substituir(t,x,i){let v=x.vals?.[i]||{};return t.replace(/\[([^\]]+)\]/g,a=>{let r=valorVinculado(a,x)??v[a];return r==null||String(r).trim()===''?CAMPO_EM_BRANCO:r})}
 
-function tituloContrato(x){const t=x.dadosProposta?.tipoProposta;return !x.dadosProposta?'INSTRUMENTO PARTICULAR DE CONTRATO':t==='servico'?'CONTRATO DE PRESTAÇÃO DE SERVIÇOS':t==='ambos'?'CONTRATO DE LICENCIAMENTO DE USO DE SOFTWARE NA MODALIDADE SaaS E PRESTAÇÃO DE SERVIÇOS':'CONTRATO DE LICENCIAMENTO DE USO DE SOFTWARE NA MODALIDADE SaaS'}
+function tituloContrato(x){const t=x.dadosProposta?.tipoProposta;return !x.dadosProposta?(x.modeloOrigem==='servico'?'CONTRATO DE PRESTAÇÃO DE SERVIÇOS':'INSTRUMENTO PARTICULAR DE CONTRATO'):t==='servico'?'CONTRATO DE PRESTAÇÃO DE SERVIÇOS':t==='ambos'?'CONTRATO DE LICENCIAMENTO DE USO DE SOFTWARE NA MODALIDADE SaaS E PRESTAÇÃO DE SERVIÇOS':'CONTRATO DE LICENCIAMENTO DE USO DE SOFTWARE NA MODALIDADE SaaS'}
 function referenciaProposta(x){const d=x.dadosProposta;if(!d)return '';if(d.unificada)return `Referência: Propostas Comerciais nº ${d.numero}, emitidas em ${d.data}${d.aceiteData?' e aceitas eletronicamente em '+d.aceiteData:''}.`;return `Referência: Proposta Comercial nº ${d.numero}, emitida em ${d.data}${d.aceiteData?' e aceita eletronicamente em '+d.aceiteData:''}.`}
 function tituloAnexoProposta(d){return d.unificada?`ANEXO I – PROPOSTAS COMERCIAIS Nº ${d.numero}`:`ANEXO I – PROPOSTA COMERCIAL Nº ${d.numero}`}
 function aberturaPadrao(x){return `Pelo presente instrumento particular, de um lado ${x.contratante} (${x.docContratante||'Documento não informado'}), estabelecida em ${x.enderecoContratante||'Endereço não informado'}, doravante denominada simplesmente CONTRATANTE, e de outro lado ${x.contratada} (${x.docContratada||'Documento não informado'}), estabelecida em ${x.enderecoContratada||'Endereço não informado'}, doravante denominada CONTRATADA, celebram o presente contrato que se regerá pelas cláusulas seguintes:`}
@@ -3424,7 +3449,13 @@ setInterval(()=>{
 
 document.addEventListener('click',e=>{
   // closest() permite clicar no texto ou no ícone dentro dos botões.
-  let page=e.target.closest('[data-page]');if(page)abrir(page.dataset.page);
+  let page=e.target.closest('[data-page]');
+  if(page&&page.dataset.page==='modelo'){
+    const alvo=page.dataset.modelo==='servico'?MODELO_SERVICO_TELA:'';
+    if(alvo!==empresaModeloTela&&$('modelo').style.display!=='none'&&modeloTelaAlterado()&&!confirm('Há alterações não salvas neste modelo. Deseja descartá-las?'))return;
+    if(alvo!==empresaModeloTela||alvo){empresaModeloTela=alvo;abrir('modelo');renderModelo();return}
+  }
+  if(page)abrir(page.dataset.page);
   let ca=e.target.closest('[data-cad]');if(ca)cadastro(ca.dataset.cad);
 
   let btn=e.target.closest('#novoExterno');if(btn){novoExterno();return;}
@@ -3452,7 +3483,7 @@ document.addEventListener('click',e=>{
     $('modeloClausulas').insertAdjacentHTML('beforeend',clausulaEditorHtml());renumerarModelo();return;
   }
   btn=e.target.closest('#salvarModelo');if(btn){salvarModelo();return;}
-  btn=e.target.closest('#visualizarModelo');if(btn){const nome=empresaModeloTela?(cad.contratantes||[]).find(c=>String(c.id)===empresaModeloTela)?.nome:'';visualizarModelo(undefined,nome?'Modelo da empresa '+nome:'Modelo padrão');return;}
+  btn=e.target.closest('#visualizarModelo');if(btn&&telaServico()){visualizarModelo(undefined,'Modelo de Serviços');return}if(btn){const nome=empresaModeloTela?(cad.contratantes||[]).find(c=>String(c.id)===empresaModeloTela)?.nome:'';visualizarModelo(undefined,nome?'Modelo da empresa '+nome:'Modelo padrão');return;}
   btn=e.target.closest('#salvarContrato');if(btn){salvarContrato();return;}
   btn=e.target.closest('#addSignatario');if(btn){let usados=[...document.querySelectorAll('#signatarios .sig-papel')].map(el=>el.value);let papel=['Contratante','Contratada'].find(p=>!usados.includes(p))||'Outro';$('signatarios').insertAdjacentHTML('beforeend',signatarioLinha({papel}));return;}
   btn=e.target.closest('#enviarAutentique');if(btn){enviarAutentique();return;}
@@ -3590,6 +3621,7 @@ $('extLimparFiltros').addEventListener('click',()=>{['extBusca','extFiltroPrazo'
 [['extVigentes','vigente'],['extVencendo','vencendo'],['extVencidos','vencido'],['extTotal','']].forEach(([i,v])=>{const c=$(i)?.closest('div.bg-white');if(c){c.style.cursor='pointer';c.title='Filtrar';c.addEventListener('click',()=>{$('extFiltroPrazo').value=v;renderExternos()})}});
 $('extArquivo').addEventListener('change',escolherExterno);
 $('contratoClausulas').addEventListener('input',e=>{if(e.target.matches('.variable'))colorirVariavel(e.target)});
+$('tipo').addEventListener('change',()=>{if(!dadosPropostaEditor&&clausulasSeguemModelo&&!clausulasAlteradas&&!editandoTextoClausulas)montarClausulasContrato()});
 $('contratante').addEventListener('change',()=>{carregarParte('contratante');sincronizarSignatarios('Contratante');if(clausulasSeguemModelo&&!clausulasAlteradas&&!editandoTextoClausulas)montarClausulasContrato();else atualizarControlesClausulas()});
 $('contratada').addEventListener('change',()=>{carregarParte('contratada');sincronizarSignatarios('Contratada')});
 $('signatarios').addEventListener('change',e=>{if(e.target.matches('.sig-papel'))completarSignatario(e.target.closest('.signatario'),true)});
@@ -3749,7 +3781,7 @@ function dadosPropostaParaContrato(p,forma){
   return {
     numero:numeroProposta(p),data:dataBR(p.data),sistema,qtdModulos:`${extensoNumero(mods.length)}`,
     tabelaModulos:[...linhas,...(linhasServ.length?[(mods.length?'Serviços:':''),...linhasServ]:[])].filter(Boolean).join('\n'),listaModulos:mods.map(m=>m.nome).join('; '),
-    tipoProposta:p.tipo||'sistema',qtdServicos:servs.length?extensoNumero(servs.length):'',tabelaServicos:linhasServ.join('\n'),listaServicos:servs.map(x=>x.nome).join('; '),valorServicosUnico:unico?brl(unico):'',
+    tipoProposta:p.tipo||'sistema',tipoServico:servs.map(x=>x.nome).filter(Boolean).join(', '),qtdServicos:servs.length?extensoNumero(servs.length):'',tabelaServicos:linhasServ.join('\n'),listaServicos:servs.map(x=>x.nome).join('; '),valorServicosUnico:unico?brl(unico):'',
     valorMensal:rec?brl(mensal):'',valorMensalExtenso:rec?valorEmExtenso(mensal.toFixed(2)):'',meioPagamento:p.meioPagamento||'',condicoes,
     prazo:`${prazo} (${inteiroExtenso(prazo)}) meses`,
     aceite:p.aceite?`${dataHoraBRProp(p.aceite.dataHora)}, por ${p.aceite.nome}${p.aceite.email?' ('+p.aceite.email+')':''}`:'',
@@ -3760,6 +3792,8 @@ function dadosPropostaParaContrato(p,forma){
     observacao:p.condicao||''
   };
 }
+// Descrição dos serviços da(s) proposta(s) para o [OBJETO]: nome — quantidade e unidade
+function objetoServicos(lista){return lista.flatMap(p=>servicosPrec(p)).map(x=>{const q=Number(x.qtd)||0;return `${x.nome}${q?` (${q.toLocaleString('pt-BR')}${x.unidade?' '+x.unidade:''})`:''}`}).join('; ')||'serviços descritos na proposta comercial'}
 function contratoDaProposta(p){return contratos.find(c=>c.propostaId===p.id||(Array.isArray(c.propostaIds)&&c.propostaIds.includes(p.id)))}
 function linkPublicoProposta(p){return p.linkToken&&p.linkPublicado?`${URL_PROPOSTA_PUBLICA}?p=${encodeURIComponent(p.linkToken)}`:''}
 function seloStatusProposta(st){
@@ -3901,7 +3935,8 @@ function gerarContratoDaProposta(id,forma){
   $('tipoPagamento').value=opcoes.find(o=>o&&o.toLowerCase()===meio.toLowerCase())||opcoes.find(o=>o&&meio&&meio.toLowerCase().includes(o.toLowerCase()))||(meio?'Outro':'');
   const listaMods=mods.map(m=>m.nome).join('; ');
   const h=p.hospedagem;
-  $('objeto').value=`Licenciamento de uso, na modalidade SaaS (software como serviço), do sistema ${sistema}, pelo prazo de ${Number(p.prazoMeses)||12} meses, contemplando os seguintes módulos: ${listaMods}${h&&h.valor?', incluindo hospedagem':''}, conforme Proposta Comercial nº ${num} de ${dataBR(p.data)}${p.aceite?`, aceita eletronicamente por ${p.aceite.nome} em ${new Date(p.aceite.dataHora).toLocaleString('pt-BR')}`:''}.${forma==='avista'?' Pagamento à vista com 10% de desconto.':''}${p.condicao?' Observação: '+p.condicao:''}`;
+  if(p.tipo==='servico')$('objeto').value=`${objetoServicos([p])}, conforme Proposta Comercial nº ${num} de ${dataBR(p.data)}${p.aceite?`, aceita eletronicamente por ${p.aceite.nome} em ${new Date(p.aceite.dataHora).toLocaleString('pt-BR')}`:''}${p.condicao?'. Observação: '+p.condicao:''}`;
+  else $('objeto').value=`Licenciamento de uso, na modalidade SaaS (software como serviço), do sistema ${sistema}, pelo prazo de ${Number(p.prazoMeses)||12} meses, contemplando os seguintes módulos: ${listaMods}${h&&h.valor?', incluindo hospedagem':''}, conforme Proposta Comercial nº ${num} de ${dataBR(p.data)}${p.aceite?`, aceita eletronicamente por ${p.aceite.nome} em ${new Date(p.aceite.dataHora).toLocaleString('pt-BR')}`:''}.${forma==='avista'?' Pagamento à vista com 10% de desconto.':''}${p.condicao?' Observação: '+p.condicao:''}`;
   if(emp.cidade&&!$('foro').value)$('foro').value='Comarca de '+emp.cidade;
   montarClausulasContrato();
   atualizarPagamento();
@@ -3940,7 +3975,7 @@ function dadosPropostasUnificadas(lista,forma){
     unificada:true,qtdPropostas:lista.length,propostas:lista.map(p=>({id:p.id,numero:numeroProposta(p)})),
     numero:ds.map(d=>d.numero).join(', '),data:unicos(ds.map(d=>d.data)).join(', '),sistema:unicos(lista.map(sistemaProposta)).join(' + '),
     qtdModulos:extensoNumero(nMods),tabelaModulos:tabela.join('\n\n'),listaModulos:ds.map(d=>d.listaModulos).filter(Boolean).join('; '),
-    tipoProposta:temSis&&temServ?'ambos':temSis?'sistema':'servico',qtdServicos:nServ?extensoNumero(nServ):'',tabelaServicos:ds.map(d=>d.tabelaServicos).filter(Boolean).join('\n'),listaServicos:ds.map(d=>d.listaServicos).filter(Boolean).join('; '),valorServicosUnico:unico?brl(unico):'',
+    tipoProposta:temSis&&temServ?'ambos':temSis?'sistema':'servico',tipoServico:[...new Set(lista.flatMap(p=>servicosPrec(p).map(x=>x.nome)).filter(Boolean))].join(', '),qtdServicos:nServ?extensoNumero(nServ):'',tabelaServicos:ds.map(d=>d.tabelaServicos).filter(Boolean).join('\n'),listaServicos:ds.map(d=>d.listaServicos).filter(Boolean).join('; '),valorServicosUnico:unico?brl(unico):'',
     valorMensal:mensal?brl(mensal):'',valorMensalExtenso:mensal?valorEmExtenso(mensal.toFixed(2)):'',meioPagamento:unicos(ds.map(d=>d.meioPagamento)).join(' / '),condicoes:porProposta('condicoes','; '),
     prazo:(()=>{const n=Math.max(...lista.map(p=>Number(p.prazoMeses)||12));return `${n} (${inteiroExtenso(n)}) meses`})(),
     aceite:porProposta('aceite'),aceiteData:unicos(ds.map(d=>d.aceiteData)).join(', '),aceiteRegistro:unicos(ds.map(d=>d.aceiteRegistro)).join(', '),
@@ -3984,7 +4019,7 @@ function gerarContratoUnificado(forma){
   const servs=lista.flatMap(p=>servicosPrec(p).map(x=>x.nome));
   if(servs.length)partes.push(`prestação dos seguintes serviços: ${servs.join('; ')}`);
   const refs=lista.map(p=>`nº ${numeroProposta(p)} de ${dataBR(p.data)}${p.aceite?` (aceita eletronicamente por ${p.aceite.nome} em ${new Date(p.aceite.dataHora).toLocaleString('pt-BR')})`:''}`).join('; ');
-  const obj=partes.join(' e ');
+  const obj=dados.tipoProposta==='servico'?objetoServicos(lista):partes.join(' e ');
   $('objeto').value=`${obj.charAt(0).toUpperCase()+obj.slice(1)}, conforme as Propostas Comerciais ${refs}, unificadas neste instrumento.${forma==='avista'?' Pagamento à vista com 10% de desconto nas propostas que oferecem essa opção.':''}${lista.filter(p=>p.condicao).map(p=>` Observação da proposta nº ${numeroProposta(p)}: ${p.condicao}`).join('')}`;
   if(emp.cidade&&!$('foro').value)$('foro').value='Comarca de '+emp.cidade;
   montarClausulasContrato();
@@ -4046,10 +4081,15 @@ function nomeEmpresaModelo(m){return (cad.contratantes||[]).find(c=>String(c.id)
 // valores já digitados nos campos variáveis, juntos, para não perdê-los quando as cláusulas mudam
 function valsPlanos(lista=values()){const o={};(lista||[]).forEach(v=>Object.entries(v||{}).forEach(([k,x])=>{if(String(x??'').trim()||!(k in o))o[k]=x}));return o}
 function valsParaLista(lista,vals){return Array.isArray(vals)&&vals.length&&!Array.isArray(vals[0])?(()=>{const m=valsPlanos(vals);return lista.map(()=>m)})():lista.map(()=>vals||{})}
+// Contrato de prestação de serviços: proposta só de serviços ou, sem proposta, tipo de contrato de serviço (sem licenciamento)
+function contratoDeServico(){
+  const d=dadosPropostaEditor;if(d)return d.tipoProposta==='servico';
+  const t=String($('tipo')?.value||'');return /servi/i.test(t)&&!/licen|saas|software/i.test(t);
+}
 function montarClausulasContrato(vals){
-  const nome=$('contratante').value,me=modeloDaEmpresa(nome);
+  const nome=$('contratante').value,serv=contratoDeServico(),me=serv?null:modeloDaEmpresa(nome);
   const guardados=vals??(document.querySelector('#contratoClausulas .variable')?values():[]);
-  clausulasContrato=copiaClausulas(me?me.itens:modelo);origemClausulasContrato=me?'empresa':'padrao';
+  clausulasContrato=copiaClausulas(serv?modeloServico:me?me.itens:modelo);origemClausulasContrato=serv?'servico':me?'empresa':'padrao';
   montarClausulas(clausulasContrato,valsParaLista(clausulasContrato,guardados));
   atualizarControlesClausulas();
 }
@@ -4061,6 +4101,7 @@ function atualizarControlesClausulas(){
     let t='Usando o Modelo Padrão',c='bg-slate-100 text-slate-600 border-slate-200';
     if(clausulasAlteradas){t='Texto das cláusulas alterado neste contrato';c='bg-amber-50 text-amber-800 border-amber-200'}
     else if(origemClausulasContrato==='empresa'){t='Usando o modelo da empresa '+nome;c='bg-emerald-50 text-emerald-800 border-emerald-200'}
+    else if(origemClausulasContrato==='servico'){t='Usando o Modelo de Serviços';c='bg-indigo-50 text-indigo-800 border-indigo-200'}
     else if(origemClausulasContrato==='gravado'||origemClausulasContrato==='contrato'){t='Cláusulas gravadas no contrato';c='bg-slate-100 text-slate-600 border-slate-200'}
     o.textContent=t;o.className='inline-block mt-2 text-xs font-semibold rounded-full px-3 py-1 border '+c;
   }
