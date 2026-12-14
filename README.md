@@ -58,6 +58,7 @@ O menu **Propostas Comerciais** mostra, em tempo real, as propostas geradas no s
 - **Ativação (uma única vez):** um Administrador abre o menu e informa o e-mail e a senha da precificação. A senha não é guardada; o sistema só busca a chave e salva. Depois disso, todos os usuários e aparelhos conectam sozinhos.
 - O sistema de contratos só lê as propostas; não altera nada na precificação.
 - **Gerar contrato**: preenche um novo contrato com o cliente (cadastrado automaticamente em Contratantes, se ainda não existir), a empresa contratada, a vigência de 12 meses, o valor (12 parcelas ou à vista), o meio de pagamento e o objeto com a lista de módulos. O contrato fica vinculado à proposta (`propostaId`) e a lista passa a mostrar o número do contrato.
+- **Unificar propostas em um contrato**: marque a caixa de seleção de duas ou mais propostas aceitas (e ainda sem contrato) do mesmo cliente e clique em **Unificar em um contrato**. O sistema soma os valores e as mensalidades, junta módulos e serviços no objeto e no Anexo I (separados por proposta) e vincula o contrato a todas elas (`propostaIds`).
 - Para usuários de nível Master/Usuário, libere o acesso em **Usuários e Acessos → Propostas Comerciais**.
 
 ## Estrutura
