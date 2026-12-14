@@ -76,6 +76,8 @@ icons/                  ícones 32, 180, 192, 512 e versões "maskable"
 No menu **Modelos de Contrato** ficam o **Modelo Padrão** e os **Modelos por Empresa**.
 
 - Na tela **Modelo Padrão**, o campo **Empresa deste modelo** escolhe o que está sendo editado: "Todas as empresas" edita o Modelo Padrão; escolhendo uma empresa, o editor carrega o modelo dela (ou uma cópia do padrão) e o botão salva como modelo daquela empresa.
+- **Subcláusulas condicionais**: cada subcláusula tem o seletor *Sempre / Só quando houver mensalidade / Só quando houver serviço de pagamento único / Só quando houver serviços*. Em contratos gerados de proposta, as que não se aplicam saem do contrato (editor, visualização, PDF e minuta) e a numeração se ajusta. Em contratos sem proposta, todas aparecem.
+- O botão **＋ Cláusulas de serviços e vencimento** inclui na cláusula de preço o valor dos serviços (`[VALOR_SERVICOS]`, `[VALOR_SERVICOS_EXTENSO]`), a forma de pagamento e o vencimento (`[VENCIMENTO_SERVICOS]`), e marca as subcláusulas de mensalidade como condicionais. Depois é só conferir e salvar.
 - Cada contratante pode ter um modelo de cláusulas próprio. Ao criar um contrato (inclusive a partir de uma proposta comercial), o sistema usa o modelo da empresa; sem modelo próprio, usa o Modelo Padrão.
 - Em um contrato com status **Minuta**, o botão **Editar texto das cláusulas** permite alterar o texto só daquele contrato. Havendo alteração, aparece **Salvar como modelo desta empresa**, que grava (ou substitui) o modelo do contratante. Os campos entre colchetes continuam variáveis, e os contratos já existentes não mudam.
 - Uma minuta sem alteração de texto acompanha o modelo vigente (da empresa ou o padrão). Contratos fora de Minuta mantêm as cláusulas gravadas neles.

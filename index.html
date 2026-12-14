@@ -749,6 +749,7 @@
         <div id="modeloClausulas" class="space-y-4 editor-clausulas"></div>
         
         <button class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-xs transition-all border border-slate-200" id="addModelo">＋ Adicionar Nova Cláusula</button>
+        <button type="button" class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold px-4 py-2.5 rounded-xl text-xs transition-all border border-amber-200 ml-2" id="addClausulasServicos" title="Inclui na cláusula de preço as subcláusulas do valor dos serviços, forma de pagamento e vencimento, e marca as de mensalidade como condicionais">＋ Cláusulas de serviços e vencimento</button>
       </div>
     </section>
 
@@ -1800,7 +1801,7 @@ function aplicarAcessos(){
   // Ações globais: cada botão só aparece quando a permissão correspondente existe.
   const acoes = [
     ['novo1','contratos','criar'],['novo2','contratos','criar'],
-    ['salvarModelo','modelo','editar'],['addModelo','modelo','criar'],['novoModeloEmpresa','modelo','criar'],['meSalvar','modelo','editar'],
+    ['salvarModelo','modelo','editar'],['addModelo','modelo','criar'],['addClausulasServicos','modelo','editar'],['novoModeloEmpresa','modelo','criar'],['meSalvar','modelo','editar'],
     ['novoCadastro','cadastros','criar'],['salvarCad','cadastros','criar'],
     ['novoUsuario','usuarios','criar'],['salvarUsuario','usuarios','criar']
   ];
@@ -1878,8 +1879,12 @@ function subclausulasDaClausula(c){
   if(!subs.length)subs.push({texto:'',itens:[]});
   return subs;
 }
+// Subcláusula condicional: só entra no contrato quando a proposta tem o item (sem proposta, entra sempre)
+const CONDICOES_SUB={'':'Sempre',mensal:'Só quando houver mensalidade',unico:'Só quando houver serviço de pagamento único',servicos:'Só quando houver serviços'};
+function subAplicavel(sub,d){const q=sub?.quando||'';if(!q||!d)return true;return q==='mensal'?!!d.valorMensal:q==='unico'?!!d.valorServicosUnico:q==='servicos'?!!(d.qtdServicos||d.tabelaServicos):true}
+function subsDoContrato(c,d){const l=subclausulasDaClausula(c).filter(sub=>subAplicavel(sub,d));return l.length?l:[{texto:'',itens:[]}]}
 function modeloSub(sub={},n=1){
-  return `<div class="model-sub bg-white border border-slate-200 rounded-xl p-4 space-y-3"><div class="flex flex-wrap items-center gap-2"><span class="sub-num font-bold text-blue-700">${n}.</span><span class="text-xs text-slate-500">Subcláusula</span><button type="button" class="remove-sub text-rose-600 text-xs font-bold ml-auto">Excluir subcláusula</button></div><textarea class="stexto w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" rows="3" placeholder="Texto da subcláusula">${esc(textoSub(sub))}</textarea><div class="model-items space-y-2">${(sub.itens||[]).map(modeloItem).join('')}</div><button type="button" class="add-item text-blue-700 text-xs font-bold">＋ Adicionar item (-)</button></div>`;
+  return `<div class="model-sub bg-white border border-slate-200 rounded-xl p-4 space-y-3"><div class="flex flex-wrap items-center gap-2"><span class="sub-num font-bold text-blue-700">${n}.</span><span class="text-xs text-slate-500">Subcláusula</span><select class="squando ml-2 text-xs border rounded-lg px-2 py-1 ${sub.quando?'bg-amber-50 border-amber-300 text-amber-800 font-semibold':'bg-slate-50 border-slate-200 text-slate-600'}" title="Quando esta subcláusula entra no contrato">${Object.entries(CONDICOES_SUB).map(([v,t])=>`<option value="${v}" ${(sub.quando||'')===v?'selected':''}>${t}</option>`).join('')}</select><button type="button" class="remove-sub text-rose-600 text-xs font-bold ml-auto">Excluir subcláusula</button></div><textarea class="stexto w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" rows="3" placeholder="Texto da subcláusula">${esc(textoSub(sub))}</textarea><div class="model-items space-y-2">${(sub.itens||[]).map(modeloItem).join('')}</div><button type="button" class="add-item text-blue-700 text-xs font-bold">＋ Adicionar item (-)</button></div>`;
 }
 function renumerarModelo(raiz=$('modeloClausulas')){if(!raiz)return;raiz.querySelectorAll('.model-clause').forEach((cl,i)=>{let n=numeroClausula(cl.querySelector('.mtitulo').value,i);cl.querySelectorAll('.model-sub').forEach((sub,j)=>sub.querySelector('.sub-num').textContent=`${n}.${j+1}`)})}
 
@@ -1891,6 +1896,23 @@ function clausulaEditorHtml(x={titulo:'CLÁUSULA NOVA',texto:''}){return `
     </div>`}
 function renderEditorClausulas(raiz,lista){raiz.innerHTML=(lista||[]).map(clausulaEditorHtml).join('');renumerarModelo(raiz)}
 function editorClausulasValido(raiz){return ![...raiz.querySelectorAll('.model-clause')].some(cl=>!cl.querySelector('.model-sub'))}
+// Subcláusulas sugeridas para o valor dos serviços (entram só quando a proposta tem serviço de pagamento único)
+const SUBS_SERVICOS=[
+  {quando:'unico',texto:'Pela prestação dos serviços relacionados no Anexo I ([LISTA_SERVICOS]), a CONTRATANTE pagará à CONTRATADA o valor total de [VALOR_SERVICOS] ([VALOR_SERVICOS_EXTENSO]), em pagamento único.',itens:[]},
+  {quando:'unico',texto:'O valor dos serviços será pago por meio de [MEIO_PAGAMENTO], para [DADOS_PARA_PAGAMENTO] de titularidade da CONTRATADA, com vencimento em [VENCIMENTO_SERVICOS].',itens:[]},
+  {quando:'unico',texto:'A CONTRATADA emitirá a nota fiscal correspondente aos serviços, enviando-a ao endereço eletrônico da CONTRATANTE indicado neste Contrato, e o comprovante de pagamento servirá como recibo de quitação.',itens:[]}
+];
+function aplicarClausulasServicos(lista){
+  lista=JSON.parse(JSON.stringify(lista||[]));
+  if(lista.some(c=>(c.subclausulas||[]).some(s=>/\[VALOR_SERVICOS(_UNICO)?\]/i.test(s.texto||''))))return {lista,ja:true};
+  let i=lista.findIndex(c=>/PRE[ÇC]O|PAGAMENTO|VALOR/i.test(c.titulo||'')&&!clausulaSemNumero(c));
+  if(i<0){lista.push({titulo:'CLÁUSULA – DO VALOR DOS SERVIÇOS E DO PAGAMENTO',texto:'',subclausulas:[]});i=lista.length-1}
+  const c=lista[i];c.subclausulas=subclausulasDaClausula(c);c.texto='';
+  let ult=-1;
+  c.subclausulas.forEach((s,j)=>{const t=String(s.texto||'');if(!s.quando&&/mensal|firebase|banco de dados|\[DIA_VENCIMENTO\]|\[PRIMEIRO_VENCIMENTO\]/i.test(t))s.quando='mensal';if(/\[VALOR_MENSAL|\[DIA_VENCIMENTO\]|\[PRIMEIRO_VENCIMENTO\]/i.test(t))ult=j});
+  c.subclausulas.splice(ult+1,0,...JSON.parse(JSON.stringify(SUBS_SERVICOS)));
+  return {lista,ja:false,titulo:c.titulo};
+}
 let empresaModeloTela=''; // '' = Modelo Padrão (todas as empresas); senão, id do contratante
 function opcoesEmpresaModelo(){
   const sel=$('modeloEmpresaSel');if(!sel)return;
@@ -1968,10 +1990,11 @@ let rodapeDocumento='';
 function docLogoHtml(){const l=obterLogoRelatorio();return /^data:image\/(png|jpeg|webp);base64,/.test(l)?`<img class="doc-logo" alt="Logomarca" src="${l}">`:''}
 // recebe HTML já escapado; itens com letra — a), b) — não levam travessão
 function docItemHtml(h){h=String(h).replace(/^\s*-\s*/,'');return `<p class="doc-item">${/^\(?[a-z]{1,4}\)/i.test(h)?'':'– '}${h}</p>`}
-function docClausulasHtml(lista,fmt){
+function docClausulasHtml(lista,fmt,d=null){
   listaNumeracao=lista;
   return lista.map((c,i)=>{
-    const subs=subclausulasDaClausula(c),itens=sub=>(sub.itens||[]).map(it=>docItemHtml(fmt(String(it).replace(/^\s*-\s*/,''),i))).join('');
+    if(d&&!subclausulasDaClausula(c).some(sub=>subAplicavel(sub,d)))return '';
+    const subs=subsDoContrato(c,d),itens=sub=>(sub.itens||[]).map(it=>docItemHtml(fmt(String(it).replace(/^\s*-\s*/,''),i))).join('');
     if(clausulaSemNumero(c))return `<section class="doc-clausula"><h2>${esc(c.titulo)}</h2>${subs.map(sub=>`<p class="doc-par">${fmt(String(sub.texto||textoSub(sub)),i)}</p>${itens(sub)}`).join('')}</section>`;
     return `<section class="doc-clausula"><h2>${esc(c.titulo)}</h2>${subs.map((sub,j)=>`<div class="doc-sub"><span class="doc-num">${numeroSub(c,i,j)}</span><div class="doc-sub-texto"><p>${fmt(textoSub(sub),i)}</p>${itens(sub)}</div></div>`).join('')}</section>`;
   }).join('');
@@ -1996,7 +2019,7 @@ const docParte=(nome,doc)=>esc(nome||'')+(String(doc||'').trim()?` <span style="
 const docVigencia=x=>x.inicio||x.fim?`${esc(dataBR(x.inicio)||'—')} a ${esc(dataBR(x.fim)||'—')}`:'';
 const docValor=x=>x.dadosProposta?.valorMensal?esc(x.dadosProposta.valorMensal)+' mensais':(String(x.valor??'').trim()?esc(moeda(x.valor)):'');
 function lerModeloDaTela(raiz=$('modeloClausulas')){
-  return [...raiz.querySelectorAll('.model-clause')].map(cl=>({titulo:cl.querySelector('.mtitulo').value,texto:'',subclausulas:[...cl.querySelectorAll('.model-sub')].map(sub=>({texto:sub.querySelector('.stexto').value,itens:[...sub.querySelectorAll('.itexto')].map(el=>el.value.replace(/^\s*-\s*/,''))}))}));
+  return [...raiz.querySelectorAll('.model-clause')].map(cl=>({titulo:cl.querySelector('.mtitulo').value,texto:'',subclausulas:[...cl.querySelectorAll('.model-sub')].map(sub=>{const q=sub.querySelector('.squando')?.value||'';return {texto:sub.querySelector('.stexto').value,itens:[...sub.querySelectorAll('.itexto')].map(el=>el.value.replace(/^\s*-\s*/,'')),...(q?{quando:q}:{})}})}));
 }
 // Visualização do modelo padrão como documento (inclui alterações ainda não salvas); campos [VARIÁVEIS] ficam destacados
 function visualizarModelo(lista=$('modeloClausulas').querySelector('.model-clause')?lerModeloDaTela($('modeloClausulas')):modelo,nomeModelo='Modelo padrão'){
@@ -2020,7 +2043,7 @@ function visualizarModelo(lista=$('modeloClausulas').querySelector('.model-claus
 
 const camposContrato={OBJETO:'objeto',VALOR:'valor',VALOR_TOTAL:'valor',VALOR_POR_EXTENSO:'valorExtenso',VALOR_EXTENSO:'valorExtenso',PAGAMENTO:'pagamento',INICIO:'inicio',FIM:'fim',FORO:'foro',CONTRATANTE:'contratante',CONTRATADA:'contratada',DOC_CONTRATANTE:'docContratante',DOC_CONTRATADA:'docContratada',ENDERECO_CONTRATANTE:'enderecoContratante',ENDERECO_CONTRATADA:'enderecoContratada',TELEFONE_CONTRATANTE:'telefoneContratante',TELEFONE_CONTRATADA:'telefoneContratada',PARCELAS:'parcelas',VALOR_PARCELA:'valorParcela',TIPO_PAGAMENTO:'tipoPagamento',NOME:'nome',NUMERO:'numero'};
 // Campos preenchidos com os dados da proposta comercial (quando o contrato foi gerado a partir de uma proposta)
-const camposProposta={PROPOSTA_NUMERO:'numero',NUMERO_PROPOSTA:'numero',PROPOSTA_DATA:'data',DATA_PROPOSTA:'data',PROPOSTA_ACEITE:'aceite',ACEITE_PROPOSTA:'aceite',ACEITE_DATA:'aceiteData',DATA_ACEITE:'aceiteData',ACEITE_REGISTRO:'aceiteRegistro',ASSINATURA_CONTRATADA:'assinaturaContratada',SISTEMA:'sistema',QTD_MODULOS:'qtdModulos',QUANTIDADE_MODULOS:'qtdModulos',TABELA_MODULOS:'tabelaModulos',TABELA_SERVICOS:'tabelaServicos',SERVICOS:'tabelaServicos',LISTA_SERVICOS:'listaServicos',QTD_SERVICOS:'qtdServicos',VALOR_SERVICOS:'valorServicosUnico',VALOR_SERVICOS_UNICO:'valorServicosUnico',MODULOS:'tabelaModulos',LISTA_MODULOS:'listaModulos',VALOR_MENSAL:'valorMensal',MENSALIDADE:'valorMensal',VALOR_MENSAL_EXTENSO:'valorMensalExtenso',VALOR_MENSAL_POR_EXTENSO:'valorMensalExtenso',MEIO_PAGAMENTO:'meioPagamento',CONDICOES_PAGAMENTO:'condicoes',PRAZO_MESES:'prazo',PRAZO:'prazo',EMAIL_CONTRATANTE:'emailContratante',REPRESENTANTE_CONTRATANTE:'representanteContratante',CIDADE_CONTRATANTE:'cidadeContratante',EMAIL_CONTRATADA:'emailContratada',REPRESENTANTE_CONTRATADA:'representanteContratada',CARGO_REPRESENTANTE_CONTRATADA:'cargoContratada',CIDADE_CONTRATADA:'cidadeContratada',OBSERVACAO_PROPOSTA:'observacao'};
+const camposProposta={PROPOSTA_NUMERO:'numero',NUMERO_PROPOSTA:'numero',PROPOSTA_DATA:'data',DATA_PROPOSTA:'data',PROPOSTA_ACEITE:'aceite',ACEITE_PROPOSTA:'aceite',ACEITE_DATA:'aceiteData',DATA_ACEITE:'aceiteData',ACEITE_REGISTRO:'aceiteRegistro',ASSINATURA_CONTRATADA:'assinaturaContratada',SISTEMA:'sistema',QTD_MODULOS:'qtdModulos',QUANTIDADE_MODULOS:'qtdModulos',TABELA_MODULOS:'tabelaModulos',TABELA_SERVICOS:'tabelaServicos',SERVICOS:'tabelaServicos',LISTA_SERVICOS:'listaServicos',QTD_SERVICOS:'qtdServicos',VALOR_SERVICOS:'valorServicosUnico',VALOR_SERVICOS_UNICO:'valorServicosUnico',VALOR_SERVICOS_EXTENSO:'valorServicosUnicoExtenso',VALOR_SERVICOS_POR_EXTENSO:'valorServicosUnicoExtenso',MODULOS:'tabelaModulos',LISTA_MODULOS:'listaModulos',VALOR_MENSAL:'valorMensal',MENSALIDADE:'valorMensal',VALOR_MENSAL_EXTENSO:'valorMensalExtenso',VALOR_MENSAL_POR_EXTENSO:'valorMensalExtenso',MEIO_PAGAMENTO:'meioPagamento',CONDICOES_PAGAMENTO:'condicoes',PRAZO_MESES:'prazo',PRAZO:'prazo',EMAIL_CONTRATANTE:'emailContratante',REPRESENTANTE_CONTRATANTE:'representanteContratante',CIDADE_CONTRATANTE:'cidadeContratante',EMAIL_CONTRATADA:'emailContratada',REPRESENTANTE_CONTRATADA:'representanteContratada',CARGO_REPRESENTANTE_CONTRATADA:'cargoContratada',CIDADE_CONTRATADA:'cidadeContratada',OBSERVACAO_PROPOSTA:'observacao'};
 var dadosPropostaEditor=null;
 function chaveCampo(k){return String(k).slice(1,-1).trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,'')}
 function campoProposta(k){return camposProposta[chaveCampo(k)]||null}
@@ -2047,20 +2070,21 @@ function atualizarClausulas(){document.querySelectorAll('.variable').forEach(el=
     else if(el.dataset.linked==='true'){el.dataset.linked='false';el.readOnly=false;el.removeAttribute('title');el.value=el.dataset.manual||''}
   }else if(el.dataset.linked==='true')el.value=valorVinculado(k)||'';
   colorirVariavel(el)})}
-function camposTexto(t,vals={}){return tokens(t||'').map(p=>{if(p.t==='f')return `<span class="whitespace-pre-wrap">${esc(p.v)}</span>`;let auto=valorVinculado(p.v),vinculado=auto!==null,valor=vinculado?String(auto).replace(/\n/g,'  ·  '):vals?.[p.v]||'',classe=valor?(vinculado?'bg-green-50 border-green-400 text-green-900':'bg-white border-blue-300 text-blue-900'):'bg-red-50 border-red-400 text-red-900';return `<input class="border rounded-lg px-2.5 py-1 text-xs font-semibold variable inline-block ${classe} ${campoConhecido(p.v)==='valorExtenso'||['valorMensalExtenso','aceite','assinaturaContratada'].includes(campoProposta(p.v))?'min-w-60':''} ${campoProposta(p.v)==='tabelaModulos'||campoProposta(p.v)==='listaModulos'?'w-full':''}" data-k="${esc(p.v)}" data-linked="${vinculado}" ${vinculado?`readonly title="${valorParte(p.v)!==null?'Preenchido pelo cadastro base':campoProposta(p.v)&&!campoConhecido(p.v)?'Preenchido pela proposta comercial':'Preenchido pelos dados do contrato'}"`:''} value="${esc(valor)}" placeholder="${esc(p.v)}">`}).join('')}
+function camposTexto(t,vals={}){return tokens(t||'').map(p=>{if(p.t==='f')return `<span class="whitespace-pre-wrap">${esc(p.v)}</span>`;let auto=valorVinculado(p.v),vinculado=auto!==null,valor=vinculado?String(auto).replace(/\n/g,'  ·  '):vals?.[p.v]||'',classe=valor?(vinculado?'bg-green-50 border-green-400 text-green-900':'bg-white border-blue-300 text-blue-900'):'bg-red-50 border-red-400 text-red-900';return `<input class="border rounded-lg px-2.5 py-1 text-xs font-semibold variable inline-block ${classe} ${campoConhecido(p.v)==='valorExtenso'||['valorMensalExtenso','valorServicosUnicoExtenso','aceite','assinaturaContratada'].includes(campoProposta(p.v))?'min-w-60':''} ${campoProposta(p.v)==='tabelaModulos'||campoProposta(p.v)==='listaModulos'?'w-full':''}" data-k="${esc(p.v)}" data-linked="${vinculado}" ${vinculado?`readonly title="${valorParte(p.v)!==null?'Preenchido pelo cadastro base':campoProposta(p.v)&&!campoConhecido(p.v)?'Preenchido pela proposta comercial':'Preenchido pelos dados do contrato'}"`:''} value="${esc(valor)}" placeholder="${esc(p.v)}">`}).join('')}
 
 function montarClausulas(lista,vals=[]){
   listaNumeracao=lista;
+  const dp=dadosPropostaEditor;
   $('contratoClausulas').innerHTML=lista.map((c,i)=>`
-    <div class="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-3 contract-clause"><h4 class="text-xs font-bold text-blue-700 uppercase tracking-wider">${esc(c.titulo)}</h4>
-      ${subclausulasDaClausula(c).map((sub,j)=>`<div class="pl-4 border-l-2 border-blue-200 text-sm text-slate-700">${clausulaSemNumero(c)?'':`<div class="font-semibold">${numeroSub(c,i,j)}</div>`}<div class="flex flex-wrap items-center gap-1.5 mt-1">${camposTexto(clausulaSemNumero(c)?String(sub.texto||textoSub(sub)):textoSub(sub),vals[i])}</div>${(sub.itens||[]).map(it=>`<div class="flex gap-2 mt-1"><span>-</span><div class="flex flex-wrap items-center gap-1.5">${camposTexto(String(it).replace(/^\s*-\s*/,''),vals[i])}</div></div>`).join('')}</div>`).join('')}
+    <div class="bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-3 contract-clause" ${dp&&!subclausulasDaClausula(c).some(sub=>subAplicavel(sub,dp))?'style="display:none"':''}><h4 class="text-xs font-bold text-blue-700 uppercase tracking-wider">${esc(c.titulo)}</h4>
+      ${subsDoContrato(c,dp).map((sub,j)=>`<div class="pl-4 border-l-2 border-blue-200 text-sm text-slate-700">${clausulaSemNumero(c)?'':`<div class="font-semibold">${numeroSub(c,i,j)}</div>`}<div class="flex flex-wrap items-center gap-1.5 mt-1">${camposTexto(clausulaSemNumero(c)?String(sub.texto||textoSub(sub)):textoSub(sub),vals[i])}</div>${(sub.itens||[]).map(it=>`<div class="flex gap-2 mt-1"><span>-</span><div class="flex flex-wrap items-center gap-1.5">${camposTexto(String(it).replace(/^\s*-\s*/,''),vals[i])}</div></div>`).join('')}</div>`).join('')}
     </div>`).join('');
 }
 
 function values(){
   return [...document.querySelectorAll('.contract-clause')].map(c=>{
     let o={};
-    c.querySelectorAll('.variable').forEach(x=>o[x.dataset.k]=x.value);
+    c.querySelectorAll('.variable').forEach(x=>{if(String(x.value??'').trim()||!(x.dataset.k in o))o[x.dataset.k]=x.value});
     return o;
   });
 }
@@ -2465,10 +2489,12 @@ async function gerarPdfContrato(x){
   const parte=(n,d)=>(n||'')+(String(d||'').trim()?` — CNPJ/CPF nº ${d}`:'');
   r.resumo([['Contratante',parte(x.contratante,x.docContratante)],['Contratada',parte(x.contratada,x.docContratada)],['Objeto',x.dadosProposta?.sistema||x.nome||''],['Valor',x.dadosProposta?.valorMensal?x.dadosProposta.valorMensal+' mensais':(String(x.valor??'').trim()?moeda(x.valor):'')],['Vigência',x.inicio||x.fim?`${dataBR(x.inicio)||'—'} a ${dataBR(x.fim)||'—'}`:'']]);
   if(!temQualificacao)r.paragrafo(aberturaPadrao(x),{primeira:12,depois:5});
+  const dpPdf=x.dadosProposta||null;
   lista.forEach((c,i)=>{
+    if(dpPdf&&!subclausulasDaClausula(c).some(sub=>subAplicavel(sub,dpPdf)))return;
     r.tituloClausula(c.titulo);
-    if(clausulaSemNumero(c)){subclausulasDaClausula(c).forEach(sub=>{r.paragrafo(substituir(String(sub.texto||textoSub(sub)),x,i),{depois:2.5});(sub.itens||[]).forEach(it=>r.paragrafo(itemPdf(substituir(String(it).replace(/^\s*-\s*/,''),x,i)),{recuo:6,depois:1}))});r.st.y+=1;return}
-    subclausulasDaClausula(c).forEach((sub,j)=>{
+    if(clausulaSemNumero(c)){subsDoContrato(c,dpPdf).forEach(sub=>{r.paragrafo(substituir(String(sub.texto||textoSub(sub)),x,i),{depois:2.5});(sub.itens||[]).forEach(it=>r.paragrafo(itemPdf(substituir(String(it).replace(/^\s*-\s*/,''),x,i)),{recuo:6,depois:1}))});r.st.y+=1;return}
+    subsDoContrato(c,dpPdf).forEach((sub,j)=>{
       const num=`${numeroClausula(c.titulo,i)}.${j+1}`;r.garantir(r.altLinha(11)*2);
       doc.setFont('times','bold');doc.setFontSize(11);doc.setTextColor(30,58,95);doc.text(num,r.M,r.st.y+r.altLinha(11)*0.8);doc.setTextColor(0);
       r.paragrafo(substituir(textoSub(sub),x,i),{recuo:11,depois:1.5});
@@ -2824,7 +2850,7 @@ function visualizar(id){
     titulo:esc(tituloContrato(x)),subtitulo:[esc(x.tipo||''),x.dadosProposta?esc(referenciaProposta(x)):''].filter(Boolean).join(' · '),
     resumo:[['Contratante',docParte(x.contratante,x.docContratante)],['Contratada',docParte(x.contratada,x.docContratada)],['Objeto',esc(x.dadosProposta?.sistema||x.nome||'')],['Valor',docValor(x)],['Vigência',docVigencia(x)]],
     abertura:lista.some(clausulaSemNumero)?'':esc(aberturaPadrao(x)),
-    corpo:docClausulasHtml(lista,(t,i)=>esc(substituir(t,x,i))),
+    corpo:docClausulasHtml(lista,(t,i)=>esc(substituir(t,x,i)),x.dadosProposta||null),
     fecho,local:`${esc(localContrato(x))}, ${new Date().toLocaleDateString('pt-BR')}.`,
     assinaturas:[{nome:esc(x.contratante),papel:'CONTRATANTE',doc:String(x.docContratante||'').trim()?'CNPJ/CPF nº '+esc(x.docContratante):''},{nome:esc(x.contratada),papel:'CONTRATADA',doc:String(x.docContratada||'').trim()?'CNPJ/CPF nº '+esc(x.docContratada):''}],
     testemunhas,
@@ -3749,7 +3775,7 @@ function dadosPropostaParaContrato(p,forma){
   return {
     numero:numeroProposta(p),data:dataBR(p.data),sistema,qtdModulos:`${extensoNumero(mods.length)}`,
     tabelaModulos:[...linhas,...(linhasServ.length?[(mods.length?'Serviços:':''),...linhasServ]:[])].filter(Boolean).join('\n'),listaModulos:mods.map(m=>m.nome).join('; '),
-    tipoProposta:p.tipo||'sistema',qtdServicos:servs.length?extensoNumero(servs.length):'',tabelaServicos:linhasServ.join('\n'),listaServicos:servs.map(x=>x.nome).join('; '),valorServicosUnico:unico?brl(unico):'',
+    tipoProposta:p.tipo||'sistema',qtdServicos:servs.length?extensoNumero(servs.length):'',tabelaServicos:linhasServ.join('\n'),listaServicos:servs.map(x=>x.nome).join('; '),valorServicosUnico:unico?brl(unico):'',valorServicosUnicoExtenso:unico?valorEmExtenso(unico.toFixed(2)):'',
     valorMensal:rec?brl(mensal):'',valorMensalExtenso:rec?valorEmExtenso(mensal.toFixed(2)):'',meioPagamento:p.meioPagamento||'',condicoes,
     prazo:`${prazo} (${inteiroExtenso(prazo)}) meses`,
     aceite:p.aceite?`${dataHoraBRProp(p.aceite.dataHora)}, por ${p.aceite.nome}${p.aceite.email?' ('+p.aceite.email+')':''}`:'',
@@ -3940,7 +3966,7 @@ function dadosPropostasUnificadas(lista,forma){
     unificada:true,qtdPropostas:lista.length,propostas:lista.map(p=>({id:p.id,numero:numeroProposta(p)})),
     numero:ds.map(d=>d.numero).join(', '),data:unicos(ds.map(d=>d.data)).join(', '),sistema:unicos(lista.map(sistemaProposta)).join(' + '),
     qtdModulos:extensoNumero(nMods),tabelaModulos:tabela.join('\n\n'),listaModulos:ds.map(d=>d.listaModulos).filter(Boolean).join('; '),
-    tipoProposta:temSis&&temServ?'ambos':temSis?'sistema':'servico',qtdServicos:nServ?extensoNumero(nServ):'',tabelaServicos:ds.map(d=>d.tabelaServicos).filter(Boolean).join('\n'),listaServicos:ds.map(d=>d.listaServicos).filter(Boolean).join('; '),valorServicosUnico:unico?brl(unico):'',
+    tipoProposta:temSis&&temServ?'ambos':temSis?'sistema':'servico',qtdServicos:nServ?extensoNumero(nServ):'',tabelaServicos:ds.map(d=>d.tabelaServicos).filter(Boolean).join('\n'),listaServicos:ds.map(d=>d.listaServicos).filter(Boolean).join('; '),valorServicosUnico:unico?brl(unico):'',valorServicosUnicoExtenso:unico?valorEmExtenso(unico.toFixed(2)):'',
     valorMensal:mensal?brl(mensal):'',valorMensalExtenso:mensal?valorEmExtenso(mensal.toFixed(2)):'',meioPagamento:unicos(ds.map(d=>d.meioPagamento)).join(' / '),condicoes:porProposta('condicoes','; '),
     prazo:(()=>{const n=Math.max(...lista.map(p=>Number(p.prazoMeses)||12));return `${n} (${inteiroExtenso(n)}) meses`})(),
     aceite:porProposta('aceite'),aceiteData:unicos(ds.map(d=>d.aceiteData)).join(', '),aceiteRegistro:unicos(ds.map(d=>d.aceiteRegistro)).join(', '),
@@ -4010,6 +4036,14 @@ function renderBarraUnificar(){
       :`<button type="button" class="prop-unificar ${btn} bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed" data-forma="parcelado" ${ok?'':'disabled'}>Unificar em um contrato</button>`}</div>`;
 }
 
+document.addEventListener('change',e=>{const q=e.target.closest('.squando');if(!q)return;const on=!!q.value;['bg-amber-50','border-amber-300','text-amber-800','font-semibold'].forEach(c=>q.classList.toggle(c,on));['bg-slate-50','border-slate-200','text-slate-600'].forEach(c=>q.classList.toggle(c,!on))});
+$('addClausulasServicos')?.addEventListener('click',()=>{
+  if(!pode('modelo','editar'))return toast('Você não possui permissão para editar o modelo.');
+  const r=aplicarClausulasServicos(lerModeloDaTela($('modeloClausulas')));
+  if(r.ja)return toast('O modelo já tem a subcláusula com [VALOR_SERVICOS].');
+  renderEditorClausulas($('modeloClausulas'),r.lista);
+  toast(`Subcláusulas de serviços incluídas em "${r.titulo}". As de mensalidade ficaram como "Só quando houver mensalidade". Confira e clique em "Salvar Alterações no Modelo".`);
+});
 $('propConectar').addEventListener('click',precConectar);
 $('propSenha').addEventListener('keydown',e=>{if(e.key==='Enter')precConectar()});
 $('propBusca').addEventListener('input',renderPropostas);
@@ -4206,7 +4240,7 @@ function badgeRevisao(x){
 // texto da minuta já com os valores do contrato (o que o cliente vai ler)
 function documentoRevisao(c){
   const lista=c.clausulas||modelo;listaNumeracao=lista;
-  const clausulas=lista.map((cl,i)=>{const sem=clausulaSemNumero(cl);return {titulo:cl.titulo||'',semNumero:sem,subs:subclausulasDaClausula(cl).map((sub,j)=>({num:numeroSub(cl,i,j),texto:substituir(sem?String(sub.texto||textoSub(sub)):textoSub(sub),c,i),itens:(sub.itens||[]).map(it=>substituir(String(it).replace(/^\s*-\s*/,''),c,i))}))}});
+  const dpRev=c.dadosProposta||null;const clausulas=lista.map((cl,i)=>{if(dpRev&&!subclausulasDaClausula(cl).some(sub=>subAplicavel(sub,dpRev)))return null;const sem=clausulaSemNumero(cl);return {titulo:cl.titulo||'',semNumero:sem,subs:subsDoContrato(cl,dpRev).map((sub,j)=>({num:numeroSub(cl,i,j),texto:substituir(sem?String(sub.texto||textoSub(sub)):textoSub(sub),c,i),itens:(sub.itens||[]).map(it=>substituir(String(it).replace(/^\s*-\s*/,''),c,i))}))}}).filter(Boolean);
   const valor=c.dadosProposta?.valorMensal?c.dadosProposta.valorMensal+' mensais':(String(c.valor??'').trim()?moeda(c.valor):'');
   const parte=(n,d)=>(n||'')+(String(d||'').trim()?' — CNPJ/CPF nº '+d:'');
   const logo=obterLogoRelatorio();
